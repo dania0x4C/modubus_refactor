@@ -20,6 +20,7 @@ import { longPoll } from 'src/lib/util/long-poll'
 
 const LONG_POLL_TIMEOUT_MS = 25_000
 const LOCATION_POLL_INTERVAL_MS = 4_000
+const MAX_LOCATION_POLL_INTERVAL_MS = 30_000 // 연속 실패 시 백오프 상한
 const BUS_UPDATED_EVENT = 'bus-updated'
 
 interface BusRuntimeState {
@@ -31,10 +32,18 @@ interface BusRuntimeState {
   passengers: Passenger[]
 }
 
+interface RoutePollerState {
+  subscriberCount: number
+  consecutiveFailures: number
+  timer: NodeJS.Timeout | null
+}
+
 @Injectable()
 export class DriverService {
   private readonly runtimeStateByBusId = new Map<number, BusRuntimeState>()
   private readonly emitterByBusId = new Map<number, EventEmitter>()
+  /** 같은 노선을 보는 여러 롱폴링 요청이 외부 위치조회를 공유하기 위한 노선 단위 백그라운드 폴러 */
+  private readonly routePollers = new Map<string, RoutePollerState>()
 
   constructor(
     private readonly prisma: PrismaClient,
@@ -152,22 +161,28 @@ export class DriverService {
    * 롱폴링: 버스 위치 또는 탑승자 정보가 바뀔 때까지(최대 LONG_POLL_TIMEOUT_MS) 대기 후
    * 최신 정보를 반환한다. 변화가 없어도 타임아웃되면 현재 상태를 그대로 반환해
    * 클라이언트가 즉시 재요청할 수 있게 한다.
+   *
+   * 실제 위치 조회는 이 메서드가 아니라 노선 단위 공유 폴러(subscribeRoutePoller)가 담당하므로,
+   * 같은 노선을 여러 요청이 동시에 보고 있어도 외부 API 호출은 노선당 하나로 공유된다.
    */
   async waitForBusUpdate(busId: number): Promise<BoardingInfo> {
-    await this.getRuntimeState(busId)
+    const state = await this.getRuntimeState(busId)
+    const routeKey = this.routeKeyFor(state)
 
-    await longPoll<string>({
-      emitter: this.getEmitter(busId),
-      event: BUS_UPDATED_EVENT,
-      timeoutMs: LONG_POLL_TIMEOUT_MS,
-      pollIntervalMs: LOCATION_POLL_INTERVAL_MS,
-      initial: this.buildStateSignature(busId),
-      fetchSnapshot: async () => {
-        await this.refreshBusLocation(busId).catch(() => undefined)
-        return this.buildStateSignature(busId)
-      },
-      hasChanged: (previous, current) => previous !== current,
-    })
+    this.subscribeRoutePoller(routeKey, state.routnm)
+    try {
+      await longPoll<string>({
+        emitter: this.getEmitter(busId),
+        event: BUS_UPDATED_EVENT,
+        timeoutMs: LONG_POLL_TIMEOUT_MS,
+        pollIntervalMs: LOCATION_POLL_INTERVAL_MS,
+        initial: this.buildStateSignature(busId),
+        fetchSnapshot: async () => this.buildStateSignature(busId),
+        hasChanged: (previous, current) => previous !== current,
+      })
+    } finally {
+      this.unsubscribeRoutePoller(routeKey)
+    }
 
     return this.buildBoardingInfo(busId)
   }
@@ -230,28 +245,111 @@ export class DriverService {
     this.emitterByBusId.delete(busId)
   }
 
-  /** 외부 API에서 버스의 현재 위치를 가져와 정류장 상태를 갱신한다. */
-  private async refreshBusLocation(busId: number): Promise<void> {
-    const state = await this.getRuntimeState(busId)
+  private routeKeyFor(state: BusRuntimeState): string {
+    return `${state.cityCode}:${state.routnm}`
+  }
 
-    const locations = await this.nodeApiService.getBusesLocationByRouteno(
-      state.routnm,
-      state.vehicleno,
-    )
-    const location = locations?.[0]
-    if (!location) return
-
-    const nextStation: StationInfo = {
-      currentStationId: location.stId,
-      futureStationId: this.getNextStationId(location.stId, state.stops),
+  /** 노선 폴러 구독 시작. 이미 돌고 있으면 구독자 수만 늘리고, 없으면 새로 시작한다. */
+  private subscribeRoutePoller(routeKey: string, routnm: string): void {
+    let poller = this.routePollers.get(routeKey)
+    if (!poller) {
+      poller = { subscriberCount: 0, consecutiveFailures: 0, timer: null }
+      this.routePollers.set(routeKey, poller)
     }
-    const arrivedAtNewStation =
-      nextStation.currentStationId !== state.station.currentStationId
+    poller.subscriberCount += 1
 
-    state.station = nextStation
+    if (!poller.timer) {
+      this.scheduleRoutePollTick(routeKey, routnm, 0)
+    }
+  }
 
-    if (arrivedAtNewStation) {
-      await this.completeArrivedBoardings(busId, nextStation.currentStationId)
+  /** 구독 해제. 이 노선을 보는 요청이 더 이상 없으면 폴러를 완전히 멈춰 불필요한 호출을 막는다. */
+  private unsubscribeRoutePoller(routeKey: string): void {
+    const poller = this.routePollers.get(routeKey)
+    if (!poller) return
+
+    poller.subscriberCount = Math.max(0, poller.subscriberCount - 1)
+    if (poller.subscriberCount === 0) {
+      if (poller.timer) clearTimeout(poller.timer)
+      this.routePollers.delete(routeKey)
+    }
+  }
+
+  private scheduleRoutePollTick(
+    routeKey: string,
+    routnm: string,
+    delayMs: number,
+  ): void {
+    const poller = this.routePollers.get(routeKey)
+    if (!poller) return
+
+    poller.timer = setTimeout(() => {
+      void this.runRoutePollTick(routeKey, routnm)
+    }, delayMs)
+  }
+
+  private async runRoutePollTick(
+    routeKey: string,
+    routnm: string,
+  ): Promise<void> {
+    const poller = this.routePollers.get(routeKey)
+    if (!poller) return // 그 사이 구독자가 다 빠져 폴러가 정리된 경우
+
+    try {
+      await this.refreshRoutePositions(routeKey, routnm)
+      poller.consecutiveFailures = 0
+    } catch {
+      poller.consecutiveFailures += 1
+    }
+
+    const stillSubscribed = this.routePollers.get(routeKey)
+    if (!stillSubscribed || stillSubscribed.subscriberCount === 0) return
+
+    this.scheduleRoutePollTick(
+      routeKey,
+      routnm,
+      this.computePollInterval(stillSubscribed.consecutiveFailures),
+    )
+  }
+
+  /** 연속 실패 시 폴링 주기를 지수적으로 늘려 장애/한도초과 중인 외부 API에 부담을 덜 준다. */
+  private computePollInterval(consecutiveFailures: number): number {
+    if (consecutiveFailures === 0) return LOCATION_POLL_INTERVAL_MS
+
+    const backoff = LOCATION_POLL_INTERVAL_MS * 2 ** consecutiveFailures
+    return Math.min(backoff, MAX_LOCATION_POLL_INTERVAL_MS)
+  }
+
+  /** 노선 전체 차량 위치를 한 번에 조회해, 이 노선을 운행 중인 모든 버스의 상태를 갱신한다. */
+  private async refreshRoutePositions(
+    routeKey: string,
+    routnm: string,
+  ): Promise<void> {
+    const positions = await this.nodeApiService.getRouteVehiclePositions(routnm)
+    const positionByVehicleno = new Map(
+      positions.map((position) => [position.vehicleno, position]),
+    )
+
+    for (const [busId, state] of this.runtimeStateByBusId) {
+      if (this.routeKeyFor(state) !== routeKey) continue
+
+      const position = positionByVehicleno.get(state.vehicleno)
+      if (!position) continue
+
+      const nextStation: StationInfo = {
+        currentStationId: position.currentStationId,
+        futureStationId: position.futureStationId,
+      }
+      const changed =
+        nextStation.currentStationId !== state.station.currentStationId ||
+        nextStation.futureStationId !== state.station.futureStationId
+
+      state.station = nextStation
+
+      if (changed) {
+        await this.completeArrivedBoardings(busId, nextStation.currentStationId)
+        this.getEmitter(busId).emit(BUS_UPDATED_EVENT)
+      }
     }
   }
 
@@ -276,21 +374,6 @@ export class DriverService {
     if (state) {
       state.passengers = await this.loadPassengers(busId)
     }
-  }
-
-  private getNextStationId(
-    currentStationId: string,
-    stops: RouteDetail[],
-  ): string | null {
-    const currentIndex = stops.findIndex(
-      (stop) => stop.stationId === currentStationId,
-    )
-
-    if (currentIndex === -1 || currentIndex === stops.length - 1) {
-      return null // 경로에서 찾을 수 없거나 마지막 정류장인 경우
-    }
-
-    return stops[currentIndex + 1].stationId ?? null
   }
 
   /** DB에서 특정 버스의 전체 탑승자(예약 포함) 목록을 최신 상태로 가져온다. */
