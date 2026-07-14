@@ -3,16 +3,13 @@ import { externalHttpClient } from 'src/lib/util/external-http'
 import * as xml2js from 'xml2js' // 삭제 예정
 import { Route, RouteDetail, RouteItem } from './Dto/route'
 import { StartEndNode } from './Dto/startEndNode'
-import { BusLocationInfo } from './Dto/busLocationInfo'
+import { RouteVehiclePosition } from './Dto/routeVehiclePosition'
 import { assertSeoulApiSuccess } from 'src/lib/util/seoul-bus-api'
+import { TtlCache } from 'src/lib/util/ttl-cache'
+import { externalApiCallCounter } from 'src/lib/util/api-call-counter'
 
-interface VehicleLookup {
-  routeId: string
-  vehicleId: string
-  expiresAt: number
-}
-
-const VEHICLE_LOOKUP_TTL_MS = 10 * 60 * 1000 // 노선/차량 ID는 운행 중 거의 바뀌지 않으므로 캐싱
+const ROUTE_DETAILS_TTL_MS = 6 * 60 * 60 * 1000 // 노선의 정류장 목록은 하루 이틀 안에 거의 안 바뀜
+const ROUTE_ID_TTL_MS = 6 * 60 * 60 * 1000 // 노선번호 -> 노선ID 매핑은 사실상 고정값
 
 @Injectable()
 export class NodeApiService {
@@ -23,8 +20,10 @@ export class NodeApiService {
   private readonly getStartEndNode: string
   private readonly getSeoulStartEndNode: string
   private readonly getBusPosByRtid: string
-  private readonly getBusPosByVehId: string
-  private readonly vehicleLookupCache = new Map<string, VehicleLookup>()
+  private readonly routeDetailsCache = new TtlCache<string, Route>(
+    ROUTE_DETAILS_TTL_MS,
+  )
+  private readonly routeIdCache = new TtlCache<string, string>(ROUTE_ID_TTL_MS)
 
   constructor() {
     const BUS_API_KEY = process.env.BUS_API_KEY
@@ -41,9 +40,8 @@ export class NodeApiService {
     this.getSeoulIdByRoute = `${SEOUL_NODE_URL}/getBusRouteList?serviceKey=${BUS_API_KEY}`
     this.getSeoulRoute = `${SEOUL_NODE_URL}/getStaionByRoute?serviceKey=${BUS_API_KEY}`
     this.getSeoulStartEndNode = `${SEOUL_NODE_URL}/getRouteInfo?serviceKey=${BUS_API_KEY}`
-    // SeoulBusStopAPI
-    this.getBusPosByRtid = `${SEOUL_BUS_STOP_URL}/getBusPosByRtid?serviceKey=${BUS_API_KEY}` // url 수정 예정
-    this.getBusPosByVehId = `${SEOUL_BUS_STOP_URL}/getBusPosByVehId?serviceKey=${BUS_API_KEY}` // url 수정 예정
+    // SeoulBusStopAPI (노선 전체 차량 위치를 한 번에 반환 - 차량별 개별 조회 대신 이 엔드포인트로 배치 조회한다)
+    this.getBusPosByRtid = `${SEOUL_BUS_STOP_URL}/getBusPosByRtid?serviceKey=${BUS_API_KEY}`
   }
 
   async getRouteIdByRouteNo(
@@ -110,8 +108,16 @@ export class NodeApiService {
   }
 
   async getRouteIdSeoul(routeNo: string): Promise<string> {
+    return this.routeIdCache.getOrFetch(routeNo, () =>
+      this.fetchRouteIdSeoul(routeNo),
+    )
+  }
+
+  /** 노선번호 → 노선ID 변환은 결과가 거의 고정값이라 캐싱한다 (위치 폴링마다 재호출되므로 효과가 크다). */
+  private async fetchRouteIdSeoul(routeNo: string): Promise<string> {
     try {
       const url = `${this.getSeoulIdByRoute}&strSrch=${routeNo}`
+      externalApiCallCounter.increment('getBusRouteList')
       const response = await externalHttpClient.get(url)
       const parsedData = await xml2js.parseStringPromise(response.data)
       const result = parsedData?.ServiceResult
@@ -156,6 +162,7 @@ export class NodeApiService {
   async getSeoulRouteById(routeId: string): Promise<RouteDetail[]> {
     try {
       const url = `${this.getSeoulRoute}&busRouteId=${routeId}`
+      externalApiCallCounter.increment('getStaionByRoute')
       const response = await externalHttpClient.get(url)
       const parsedData = await xml2js.parseStringPromise(response.data)
       const result = parsedData?.ServiceResult
@@ -186,6 +193,20 @@ export class NodeApiService {
   }
 
   async getRouteDetails(routeNo: string, cityCode: string): Promise<Route> {
+    const cacheKey = `${cityCode}:${routeNo}`
+    return this.routeDetailsCache.getOrFetch(cacheKey, () =>
+      this.fetchRouteDetails(routeNo, cityCode),
+    )
+  }
+
+  /**
+   * 노선의 정류장 목록은 여러 버스가 같은 노선을 공유하는 경우가 많아 캐싱 효과가 크다.
+   * 실제 외부 API 호출은 이 메서드에서만 하고, getRouteDetails가 캐시를 관리한다.
+   */
+  private async fetchRouteDetails(
+    routeNo: string,
+    cityCode: string,
+  ): Promise<Route> {
     try {
       if (cityCode === '21') {
         const routeId = await this.getRouteIdSeoul(routeNo)
@@ -198,10 +219,12 @@ export class NodeApiService {
         busInfo[0].routeid,
         cityCode,
       )
-      // const busStops = stopByRoute.map((item) => item.nodenm)
 
       return { routeNo: routeNo, stops: stopByRoute }
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error
+      }
       console.error('Error fetching route details:', error)
       throw new HttpException(
         'Failed to fetch route details.',
@@ -267,105 +290,38 @@ export class NodeApiService {
     }
   }
 
-  async getBusesLocationByRouteno(
-    routeno: string,
-    vehicleno: string,
-  ): Promise<BusLocationInfo[]> {
-    try {
-      const { vehicleId } = await this.resolveVehicleLookup(routeno, vehicleno)
-      const url = `${this.getBusPosByVehId}&vehId=${vehicleId}&resultType=json`
-      const response = await externalHttpClient.get(url)
-      assertSeoulApiSuccess(
-        response.data?.msgHeader,
-        'getBusesLocationByRouteno',
-      )
-      const items = response.data.msgBody.itemList
-      const busLocationInfo: BusLocationInfo[] = items.map((item) => ({
-        vehicleno: item.plainNo,
-        stord: item.stOrd,
-        stopFlag: item.stopFlag,
-        stId: item.stId,
-      }))
-
-      return busLocationInfo
-    } catch (error) {
-      if (error instanceof HttpException) {
-        throw error
-      }
-      console.error('Error fetching buses', error)
-      throw new HttpException(
-        'Failed to fetch route details.',
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      )
-    }
-  }
-
   /**
-   * 노선ID/차량ID 조회 결과를 캐싱한다. 롱폴링이 몇 초 간격으로 위치를 계속 조회하는데,
-   * 운행 중인 버스의 노선ID/차량ID는 거의 바뀌지 않으므로 매번 재조회할 필요가 없다.
+   * 노선에 속한 "모든" 차량의 위치를 한 번에 반환한다. 차량별로 개별 조회(vehId 단위)하는 대신
+   * 노선 단위(busRouteId 단위)로 한 번만 호출해, 같은 노선을 여러 대가 운행 중이어도
+   * 외부 API 호출은 노선당 1회로 끝난다.
    */
-  private async resolveVehicleLookup(
+  async getRouteVehiclePositions(
     routeno: string,
-    vehicleno: string,
-  ): Promise<VehicleLookup> {
-    const cacheKey = `${routeno}:${vehicleno}`
-    const cached = this.vehicleLookupCache.get(cacheKey)
-    if (cached && cached.expiresAt > Date.now()) {
-      return cached
-    }
-
-    const routeId = await this.getRouteIdSeoul(routeno)
-    const vehicleId = await this.getVehicleIdByRouteIdAndVehicleNo(
-      routeId,
-      vehicleno,
-    )
-
-    const lookup: VehicleLookup = {
-      routeId,
-      vehicleId,
-      expiresAt: Date.now() + VEHICLE_LOOKUP_TTL_MS,
-    }
-    this.vehicleLookupCache.set(cacheKey, lookup)
-    return lookup
-  }
-
-  // API에서 vehicleId 받아오기
-  async getVehicleIdByRouteIdAndVehicleNo(
-    routeId: string,
-    vehicleno: string,
-  ): Promise<string> {
+  ): Promise<RouteVehiclePosition[]> {
     try {
+      const routeId = await this.getRouteIdSeoul(routeno)
       const url = `${this.getBusPosByRtid}&busRouteId=${routeId}&resultType=json`
+      externalApiCallCounter.increment('getBusPosByRtid')
       const response = await externalHttpClient.get(url)
       assertSeoulApiSuccess(
         response.data?.msgHeader,
-        'getVehicleIdByRouteIdAndVehicleNo',
+        'getRouteVehiclePositions',
       )
-      const items = response.data.msgBody.itemList
 
-      // checkInfo 배열 로그 추가
-      const checkInfo = items.map((item) => ({
-        vehId: item.vehId,
+      const items = response.data.msgBody.itemList ?? []
+      return items.map((item) => ({
         vehicleno: item.plainNo,
+        currentStationId: item.lastStnId,
+        futureStationId: item.nextStId,
+        stopFlag: item.stopFlag,
       }))
-
-      const foundBus = checkInfo.find((item) => item.vehicleno === vehicleno)
-
-      if (!foundBus) {
-        console.error(`No vehicle found with vehicle number: ${vehicleno}`)
-        throw new Error(`Vehicle with number ${vehicleno} not found.`)
-      }
-
-      const vehicleId = foundBus.vehId.toString()
-
-      return vehicleId
     } catch (error) {
       if (error instanceof HttpException) {
         throw error
       }
-      console.log('Error fetching vehicle ID:', error)
+      console.error('Error fetching route vehicle positions:', error)
       throw new HttpException(
-        'Failed to fetch vehicleNo',
+        'Failed to fetch route vehicle positions.',
         HttpStatus.INTERNAL_SERVER_ERROR,
       )
     }

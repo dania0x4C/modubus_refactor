@@ -1,63 +1,73 @@
 import { Injectable } from '@nestjs/common'
 import { externalHttpClient } from 'src/lib/util/external-http'
+import { TtlCache } from 'src/lib/util/ttl-cache'
 import { BoardingInfo } from './Dto/busArrivalInfo'
 import { BusArrivalInfo } from './Dto/busArriveInfo'
 import { BusesArrivalInfo } from './Dto/busesArrivalInfo'
 import { StationIdInfo } from './Dto/stationIdInfo'
 
+const NEARBY_STATIONS_TTL_MS = 60 * 1000 // 좌표 근처의 정류장 목록은 자주 안 바뀜
+const ARRIVAL_INFO_TTL_MS = 5 * 1000 // 도착정보는 실시간성이 중요하므로 아주 짧게만 캐싱(동시 조회 중복 제거용)
+
 @Injectable()
 export class BusStopApiService {
-  // private serviceKey = process.env.BUS_API_KEY
+  private readonly nearbyStationsCache = new TtlCache<string, StationIdInfo[]>(
+    NEARBY_STATIONS_TTL_MS,
+  )
+  private readonly arrivalInfoCache = new TtlCache<string, BusArrivalInfo[]>(
+    ARRIVAL_INFO_TTL_MS,
+  )
 
   // Fetches bus stations near a given GPS location
   async busToStation(
     gpsLati: number,
     gpsLong: number,
   ): Promise<StationIdInfo[]> {
-    const url = `http://ws.bus.go.kr/api/rest/stationinfo/getStationByPos?ServiceKey=${process.env.BUS_API_KEY}&tmX=${gpsLong}&tmY=${gpsLati}&radius=500&resultType=json`
+    // 좌표를 소수점 4자리(약 11m)로 반올림해 미세하게 다른 좌표도 같은 캐시를 공유하게 한다
+    const cacheKey = `${gpsLati.toFixed(4)}:${gpsLong.toFixed(4)}`
 
-    try {
-      const response = await externalHttpClient.get(url)
-      const data = response.data
+    return this.nearbyStationsCache.getOrFetch(cacheKey, async () => {
+      const url = `http://ws.bus.go.kr/api/rest/stationinfo/getStationByPos?ServiceKey=${process.env.BUS_API_KEY}&tmX=${gpsLong}&tmY=${gpsLati}&radius=500&resultType=json`
 
-      const stationsInfo: StationIdInfo[] = data.msgBody.itemList.map(
-        (item: any) => ({
+      try {
+        const response = await externalHttpClient.get(url)
+        const data = response.data
+
+        return data.msgBody.itemList.map((item: any) => ({
           arsId: item.arsId,
           stationNm: item.stationNm,
           stationId: item.stationId,
-        }),
-      )
-      return stationsInfo
-    } catch (error) {
-      console.error('Error fetching bus station info:', error)
-      throw new Error('Failed to fetch bus station info')
-    }
+        }))
+      } catch (error) {
+        console.error('Error fetching bus station info:', error)
+        throw new Error('Failed to fetch bus station info')
+      }
+    })
   }
 
   // Fetches bus arrival information for a given station
   async busArrivalInfo(arsId: string): Promise<BusArrivalInfo[]> {
-    const url = `http://ws.bus.go.kr/api/rest/stationinfo/getStationByUid?ServiceKey=${process.env.BUS_API_KEY}&arsId=${arsId}&resultType=json`
-    console.log('url', url)
-    try {
-      const response = await externalHttpClient.get(url)
-      const data = response.data
+    return this.arrivalInfoCache.getOrFetch(arsId, async () => {
+      const url = `http://ws.bus.go.kr/api/rest/stationinfo/getStationByUid?ServiceKey=${process.env.BUS_API_KEY}&arsId=${arsId}&resultType=json`
+      try {
+        const response = await externalHttpClient.get(url)
+        const data = response.data
 
-      // 필요한 데이터를 추출
-      const items = data.msgBody.itemList
+        // 필요한 데이터를 추출
+        const items = data.msgBody.itemList
 
-      // 필요한 정보를 배열로 변환
-      const busInfo: BusArrivalInfo[] = items.map((item) => ({
-        staOrd: item.staOrd, // ord 번호
-        busRouteId: item.busRouteId, // 노선 번호
-        arrmsg1: item.arrmsg1, // 도착정보
-        rtNm: item.rtNm, // 노선 명
-      }))
-
-      return busInfo
-    } catch (error) {
-      console.error('Failed to fetch bus station information:', error)
-      throw new Error('Failed to fetch bus station information')
-    }
+        // 필요한 정보를 배열로 변환
+        return items.map((item) => ({
+          staOrd: item.staOrd, // ord 번호
+          busRouteId: item.busRouteId, // 노선 번호
+          arrmsg1: item.arrmsg1, // 도착정보
+          rtNm: item.rtNm, // 노선 명
+        }))
+      } catch (error) {
+        console.error('Failed to fetch bus station information:', error)
+        throw new Error('Failed to fetch bus station information')
+      }
+    })
   }
 
   // Provides information about the bus to board
