@@ -31,8 +31,12 @@ export function configureApp(app: INestApplication): void {
 
 /** 빌드된 웹앱(ModubusWeb/dist)이 있으면 같은 서버에서 정적 파일로 서빙한다 (같은 출처라 CORS·쿠키 문제가 없다) */
 export function serveWebApp(app: NestExpressApplication): string | null {
-  const dir = resolve(process.env.WEB_DIST_DIR ?? join(__dirname, '../../../ModubusWeb/dist'))
-  if (!existsSync(join(dir, 'index.html'))) return null
+  // 빌드 결과(dist/main.js)와 소스 실행(src/main.ts) 모두 두 단계 위가 저장소들의 부모 폴더다
+  const candidates = process.env.WEB_DIST_DIR
+    ? [process.env.WEB_DIST_DIR]
+    : [join(__dirname, '../../ModubusWeb/dist'), join(__dirname, '../../../ModubusWeb/dist')]
+  const dir = candidates.map((c) => resolve(c)).find((c) => existsSync(join(c, 'index.html')))
+  if (!dir) return null
   app.useStaticAssets(dir)
   return dir
 }

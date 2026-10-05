@@ -7,7 +7,10 @@ describe('UserService', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [UserService],
-    }).compile()
+    })
+      // 의존성(Prisma·JWT·외부 API 서비스)은 빈 대역으로 채운다. 실제 동작은 test/ e2e에서 검증
+      .useMocker(() => ({}))
+      .compile()
 
     service = module.get<UserService>(UserService)
   })
