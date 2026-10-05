@@ -5,9 +5,29 @@ import { BoardingInfo } from './Dto/busArrivalInfo'
 import { BusArrivalInfo } from './Dto/busArriveInfo'
 import { BusesArrivalInfo } from './Dto/busesArrivalInfo'
 import { StationIdInfo } from './Dto/stationIdInfo'
+import {
+  ArrivingBus,
+  NearbyStation,
+  StationArrival,
+  StationSearchResult,
+} from './Dto/stationArrival'
+import {
+  MOCK_NEARBY_STATIONS,
+  mockArrivals,
+  mockSearchStations,
+} from './mock/seoul-bus-fixtures'
+import { assertSeoulApiSuccess } from 'src/lib/util/seoul-bus-api'
+import { externalApiCallCounter } from 'src/lib/util/api-call-counter'
 
 const NEARBY_STATIONS_TTL_MS = 60 * 1000 // 좌표 근처의 정류장 목록은 자주 안 바뀜
 const ARRIVAL_INFO_TTL_MS = 5 * 1000 // 도착정보는 실시간성이 중요하므로 아주 짧게만 캐싱(동시 조회 중복 제거용)
+const STATION_SEARCH_TTL_MS = 10 * 60 * 1000 // 정류장 이름 검색 결과는 거의 바뀌지 않음
+const SEOUL_BUS_API = 'http://ws.bus.go.kr/api/rest'
+
+/** 서울 버스 API 키가 없을 때 고정 테스트 데이터로 동작한다 (실제 데이터 아님) */
+export function isSeoulBusApiMock(): boolean {
+  return process.env.BUS_API_MOCK === 'true'
+}
 
 @Injectable()
 export class BusStopApiService {
@@ -17,6 +37,85 @@ export class BusStopApiService {
   private readonly arrivalInfoCache = new TtlCache<string, BusArrivalInfo[]>(
     ARRIVAL_INFO_TTL_MS,
   )
+  private readonly nearbyStationListCache = new TtlCache<string, NearbyStation[]>(
+    NEARBY_STATIONS_TTL_MS,
+  )
+  private readonly stationArrivalsCache = new TtlCache<string, StationArrival[]>(
+    ARRIVAL_INFO_TTL_MS,
+  )
+  private readonly stationSearchCache = new TtlCache<string, StationSearchResult[]>(
+    STATION_SEARCH_TTL_MS,
+  )
+
+  // 앱용: 좌표 반경 내 서울 버스 정류장 목록 (가까운 순)
+  async getNearbyStations(
+    latitude: number,
+    longitude: number,
+    radiusMeters = 300,
+  ): Promise<NearbyStation[]> {
+    if (isSeoulBusApiMock()) return MOCK_NEARBY_STATIONS
+
+    const cacheKey = `${latitude.toFixed(4)}:${longitude.toFixed(4)}:${radiusMeters}`
+    return this.nearbyStationListCache.getOrFetch(cacheKey, async () => {
+      const url = `${SEOUL_BUS_API}/stationinfo/getStationByPos?ServiceKey=${process.env.BUS_API_KEY}&tmX=${longitude}&tmY=${latitude}&radius=${radiusMeters}&resultType=json`
+      externalApiCallCounter.increment('getStationByPos')
+      const { data } = await externalHttpClient.get(url)
+      assertSeoulApiSuccess(data?.msgHeader, '주변 정류장 조회')
+
+      return (data.msgBody.itemList ?? [])
+        .map((item: any) => ({
+          arsId: item.arsId,
+          stationId: item.stationId,
+          stationNm: item.stationNm,
+          distanceMeters: Number(item.dist),
+        }))
+        .sort((a: NearbyStation, b: NearbyStation) => a.distanceMeters - b.distanceMeters)
+    })
+  }
+
+  // 앱용: 정류장 이름 검색 (서울 getStationByName)
+  async searchStations(query: string): Promise<StationSearchResult[]> {
+    if (isSeoulBusApiMock()) return mockSearchStations(query)
+
+    // 같은 검색어는 캐시를 쓰고, 동시에 같은 검색어가 들어와도 외부 호출은 한 번만 한다
+    return this.stationSearchCache.getOrFetch(query, async () => {
+      const url = `${SEOUL_BUS_API}/stationinfo/getStationByName?ServiceKey=${process.env.BUS_API_KEY}&stSrch=${encodeURIComponent(query)}&resultType=json`
+      externalApiCallCounter.increment('getStationByName')
+      const { data } = await externalHttpClient.get(url)
+      // 검색 결과가 없으면 서울 API는 headerCd 4("결과가 없습니다")를 준다
+      if (data?.msgHeader?.headerCd === '4') return []
+      assertSeoulApiSuccess(data?.msgHeader, '정류장 검색')
+
+      return (data.msgBody.itemList ?? []).map((item: any) => ({
+        arsId: item.arsId,
+        stationId: item.stId,
+        stationNm: item.stNm,
+      }))
+    })
+  }
+
+  // 앱용: 정류장에 도착 예정인 노선별 버스 (차량번호·저상 여부 포함)
+  async getStationArrivals(arsId: string): Promise<StationArrival[]> {
+    if (isSeoulBusApiMock()) return mockArrivals(arsId)
+
+    return this.stationArrivalsCache.getOrFetch(arsId, async () => {
+      const url = `${SEOUL_BUS_API}/stationinfo/getStationByUid?ServiceKey=${process.env.BUS_API_KEY}&arsId=${arsId}&resultType=json`
+      externalApiCallCounter.increment('getStationByUid')
+      const { data } = await externalHttpClient.get(url)
+      assertSeoulApiSuccess(data?.msgHeader, '정류장 도착 정보 조회')
+
+      return (data.msgBody.itemList ?? []).map((item: any) => ({
+        routeNm: item.rtNm,
+        busRouteId: item.busRouteId,
+        stId: item.stId,
+        stationNm: item.stNm,
+        staOrd: item.staOrd,
+        direction: item.adirection ?? '', // nxtStn은 다음 정류장 '순번'이라 방향 표시에 쓰지 않는다
+        first: toArrivingBus(item.arrmsg1, item.plainNo1, item.busType1),
+        second: toArrivingBus(item.arrmsg2, item.plainNo2, item.busType2),
+      }))
+    })
+  }
 
   // Fetches bus stations near a given GPS location
   async busToStation(
@@ -145,4 +244,14 @@ export class BusStopApiService {
       throw new Error('Failed to fetch bus arrival information')
     }
   }
+}
+
+// 서울 API는 도착 예정 버스가 없으면 차량번호를 비우고 "운행종료"/"출발대기" 같은 문구만 준다
+function toArrivingBus(
+  arrmsg: string,
+  plainNo: string,
+  busType: string,
+): ArrivingBus | null {
+  if (!plainNo || plainNo === ' ') return null
+  return { arrmsg, vehicleno: plainNo, lowFloor: busType === '1' }
 }
