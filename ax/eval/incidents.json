@@ -1,0 +1,241 @@
+{
+ "source": "서울 열린데이터광장 실시간 돌발정보(AccInfo), 공공누리 1유형, 2026-10-05 수집",
+ "labeled_by": "개발 보조 AI(Claude Code)가 Haiku 호출 전에 원문만 보고 작성. 검증: Claude Opus 5.5가 기존 정답을 보지 않고 따로 작성 → 필드 54개 중 53개 일치(ax/label_check.py). 다른 1개는 1103082의 시작 지명(원문 \"테헤란로115길 → 올림픽대로 진입램프\" 자체가 애매). 1103072 구간(코엑스교차로~구서울의료원교차로)은 언론 보도로 확인.",
+ "items": [
+  {
+   "incident": {
+    "acc_id": "1071788",
+    "occr_date": "20260407",
+    "occr_time": "1000",
+    "exp_clr_date": "20270301",
+    "exp_clr_time": "000000",
+    "acc_type": "A04",
+    "acc_dtype": "04B01",
+    "acc_info": "탄천나들목 및 봉은교 구조개선공사\r-일시 : 26.4.7(화)10:00~27.2.28(일) 23:59\r-장소 : 봉은교\r-통제 : 양방향 전면통제 ",
+    "grs80tm_x": "206076.7132692197",
+    "grs80tm_y": "446245.6950463236"
+   },
+   "answer_segments": [
+    {
+     "road": "봉은교",
+     "start": null,
+     "end": null,
+     "point": "봉은교",
+     "direction": "양방향",
+     "closure": "전면"
+    }
+   ],
+   "answer_roads": [
+    "봉은교",
+    "봉은사로"
+   ]
+  },
+  {
+   "incident": {
+    "acc_id": "1071792",
+    "occr_date": "20260407",
+    "occr_time": "1000",
+    "exp_clr_date": "20300504",
+    "exp_clr_time": "000000",
+    "acc_type": "A04",
+    "acc_dtype": "04B01",
+    "acc_info": "탄천나들목 및 봉은교 구조개선공사\r-일시 : 26.4.7.(화) 10:00~30.5.3.(금) 23:59\r- 장소 : 탄천나들목밑 탄천동로 본선\r- 통제 : 양방향 전면통제 ",
+    "grs80tm_x": "206163.4066056019",
+    "grs80tm_y": "446427.4506882597"
+   },
+   "answer_segments": [
+    {
+     "road": "탄천동로",
+     "start": null,
+     "end": null,
+     "point": "탄천나들목",
+     "direction": "양방향",
+     "closure": "전면"
+    }
+   ],
+   "answer_roads": [
+    "탄천동로"
+   ]
+  },
+  {
+   "incident": {
+    "acc_id": "1103072",
+    "occr_date": "20261005",
+    "occr_time": "0000",
+    "exp_clr_date": "20261005",
+    "exp_clr_time": "180000",
+    "acc_type": "A10",
+    "acc_dtype": "10B03",
+    "acc_info": "[제23회 국제평화마라톤/통제]   봉은사로 (코엑스 → 봉은교) 양방향 전면통제  (10.5.(월) 00:00~18:00)\r봉은사로 코엑스교차로<->구서울의료원교차로 양방향 전면통제 (10.5.(월) 00:00~18:00)",
+    "grs80tm_x": "205396.6835937703",
+    "grs80tm_y": "446104.0499935444"
+   },
+   "answer_segments": [
+    {
+     "road": "봉은사로",
+     "start": "코엑스",
+     "end": "봉은교",
+     "point": null,
+     "direction": "양방향",
+     "closure": "전면"
+    }
+   ],
+   "answer_roads": [
+    "봉은사로"
+   ]
+  },
+  {
+   "incident": {
+    "acc_id": "1103076",
+    "occr_date": "20261005",
+    "occr_time": "101400",
+    "exp_clr_date": "20261005",
+    "exp_clr_time": "153000",
+    "acc_type": "A10",
+    "acc_dtype": "10B03",
+    "acc_info": "[제23회 국제평화마라톤/통제]   테헤란로115길 (삼성교서측 → 봉은교)전면통제 (08:30~15:30) ",
+    "grs80tm_x": "205926.4164877141",
+    "grs80tm_y": "445918.8454647358"
+   },
+   "answer_segments": [
+    {
+     "road": "테헤란로115길",
+     "start": "삼성교서측",
+     "end": "봉은교",
+     "point": null,
+     "direction": "한방향",
+     "closure": "전면"
+    }
+   ],
+   "answer_roads": [
+    "테헤란로115길"
+   ]
+  },
+  {
+   "incident": {
+    "acc_id": "1103082",
+    "occr_date": "20261005",
+    "occr_time": "1025",
+    "exp_clr_date": "20261005",
+    "exp_clr_time": "153000",
+    "acc_type": "A10",
+    "acc_dtype": "10B03",
+    "acc_info": "[제23회 국제평화마라톤/통제]   테헤란로115길  → 올림픽대로 진입램프 전면통제 (08:30~15:30)",
+    "grs80tm_x": "205831.1920271123",
+    "grs80tm_y": "446446.7771435078"
+   },
+   "answer_segments": [
+    {
+     "road": "테헤란로115길",
+     "start": null,
+     "end": "올림픽대로 진입램프",
+     "point": null,
+     "direction": "한방향",
+     "closure": "전면"
+    }
+   ],
+   "answer_roads": [
+    "테헤란로115길",
+    "올림픽대로"
+   ]
+  },
+  {
+   "incident": {
+    "acc_id": "1085188",
+    "occr_date": "20260603",
+    "occr_time": "2100",
+    "exp_clr_date": "20261102",
+    "exp_clr_time": "070000",
+    "acc_type": "A04",
+    "acc_dtype": "04B04",
+    "acc_info": "소공로 보행환경 개선공사(차로축소, 보도확장) 소공로 서울광장~한국은행앞/양방향 하위1개차로 통제",
+    "grs80tm_x": "198113.5624945798",
+    "grs80tm_y": "451685.3312326056"
+   },
+   "answer_segments": [
+    {
+     "road": "소공로",
+     "start": "서울광장",
+     "end": "한국은행앞",
+     "point": null,
+     "direction": "양방향",
+     "closure": "차로"
+    }
+   ],
+   "answer_roads": [
+    "소공로"
+   ]
+  },
+  {
+   "incident": {
+    "acc_id": "1101202",
+    "occr_date": "20260921",
+    "occr_time": "2018",
+    "exp_clr_date": "20261014",
+    "exp_clr_time": "180000",
+    "acc_type": "A04",
+    "acc_dtype": "04B04",
+    "acc_info": " 도림로 (성락주유소앞 → 대영초교) 성락주유소 앞 교차로 2,3차로 / 가마산로 신길지하차도 → 거리공원오거리 하위2개차로 긴급누수공사 \r",
+    "grs80tm_x": "191427.688131",
+    "grs80tm_y": "444952.440847"
+   },
+   "answer_segments": [
+    {
+     "road": "도림로",
+     "start": "성락주유소앞",
+     "end": "대영초교",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로"
+    },
+    {
+     "road": "가마산로",
+     "start": "신길지하차도",
+     "end": "거리공원오거리",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로"
+    }
+   ],
+   "answer_roads": [
+    "도림로",
+    "가마산로"
+   ]
+  },
+  {
+   "incident": {
+    "acc_id": "1101847",
+    "occr_date": "20261005",
+    "occr_time": "1000",
+    "exp_clr_date": "20261005",
+    "exp_clr_time": "220000",
+    "acc_type": "A10",
+    "acc_dtype": "10B03",
+    "acc_info": "[통제] 청계천로 차 없는 거리 행사(청계광장~삼일교, 양방향) \r(토) 14:00 ~ (일) 22:00\r(공휴일) : 10:00 - 22:00",
+    "grs80tm_x": "198481.948238959",
+    "grs80tm_y": "452136.8686872072"
+   },
+   "answer_segments": [
+    {
+     "road": "청계천로",
+     "start": "청계광장",
+     "end": "삼일교",
+     "point": null,
+     "direction": "양방향",
+     "closure": "전면"
+    }
+   ],
+   "answer_roads": [
+    "청계천로"
+   ]
+  }
+ ],
+ "external_checks": [
+  {
+   "acc_id": "1103072",
+   "claim": "강남01 무정차 정류장: 봉은사역5번출구·광동병원, 노블발렌티웨딩홀, 봉은사역·삼성래미안아파트 (코엑스교차로에서 회차)",
+   "source": "https://many-information.com/2026-gangnam-international-peace-marathon-traffic-control-course-bus-detour/ (TOPIS 공지 인용 블로그, 공식 원문 확인 필요)",
+   "system_result": "봉은사역5번출구.광동병원, 봉은사역.삼성래미안아파트, 노블발렌티웨딩홀(양방향 2곳) → 3곳 모두 일치, 그 밖의 정류장 없음"
+  }
+ ]
+}
