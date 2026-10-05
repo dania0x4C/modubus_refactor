@@ -55,6 +55,19 @@ describe('BusStopApiService 외부 호출 최적화', () => {
     expect(externalApiCallCounter.snapshot()).toEqual({ getStationByName: 1 })
   })
 
+  it('실제 응답처럼 차량번호가 비어 있으면 차량 ID를 매칭 키로 쓰고, 운행종료는 뺀다', async () => {
+    get.mockResolvedValueOnce(
+      ok([
+        { rtNm: '종로09', busRouteId: 'R', stId: 'S', stNm: '시청역', staOrd: '9', adirection: '남대문', arrmsg1: '3분후[2번째 전]', plainNo1: null, vehId1: '100900111', busType1: '0', arrmsg2: '출발대기', plainNo2: null, vehId2: '0', busType2: '0' },
+        { rtNm: '종로11', busRouteId: 'R2', stId: 'S', stNm: '시청역', staOrd: '9', adirection: '서울역', arrmsg1: '운행종료', plainNo1: null, vehId1: '0', busType1: '0', arrmsg2: '운행종료', plainNo2: null, vehId2: '0', busType2: '0' },
+      ]),
+    )
+    const [a, b] = await new BusStopApiService().getStationArrivals('02503')
+    expect(a.first).toEqual({ arrmsg: '3분후[2번째 전]', vehicleno: '100900111', plateNo: null, lowFloor: false })
+    expect(a.second).toEqual({ arrmsg: '출발대기', vehicleno: null, plateNo: null, lowFloor: false })
+    expect(b.first).toBeNull()
+  })
+
   it('서울 API가 HTTP 200에 실패 헤더를 주면 명확한 에러로 바꾼다', async () => {
     get.mockResolvedValueOnce({ data: { msgHeader: { headerCd: '7', headerMsg: '인증 실패' } } })
     const service = new BusStopApiService()

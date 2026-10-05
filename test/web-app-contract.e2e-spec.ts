@@ -32,7 +32,7 @@ const SHAPES: Record<string, Shape> = {
     first: 'object|null',
     second: 'object|null',
   },
-  ArrivingBus: { arrmsg: 'string', vehicleno: 'string', lowFloor: 'boolean' },
+  ArrivingBus: { arrmsg: 'string', vehicleno: 'string|null', plateNo: 'string|null', lowFloor: 'boolean' },
   MyBoarding: { busId: 'number', vehicleno: 'string', routnm: 'string', startStation: 'string', boarded: 'boolean' },
   Profile: { id: 'number', disableType: 'string', needs: 'array' },
   Favorite: { id: 'number', routnm: 'string', startNodeId: 'string', stationName: 'string|null' },
@@ -197,7 +197,7 @@ describe('웹앱 ↔ 백엔드 연동 (e2e)', () => {
     it('GET /api/bus/mode → { isMock } (테스트 모드면 앱이 고정 테스트 위치를 쓴다)', async () => {
       const res = await as('requester').get('/api/bus/mode')
       expect(res.status).toBe(200)
-      expect(res.body).toEqual({ isMock: true })
+      expect(res.body).toEqual({ isMock: true, routeMock: true })
     })
 
     it('GET /api/bus/nearby-stations → { isMock, stations: NearbyStation[] }', async () => {

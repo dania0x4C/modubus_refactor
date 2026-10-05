@@ -3,6 +3,8 @@
 process.env.DATABASE_URL =
   process.env.E2E_DATABASE_URL ?? 'mysql://root:rootpw@127.0.0.1:3306/db_test'
 process.env.BUS_API_MOCK = 'true'
+process.env.ROUTE_API_MOCK = 'true'
+process.env.PLACE_API_MOCK = 'true'
 // JWT_SECRET 등 나머지 값은 .env에서 읽는다
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 require('dotenv').config()

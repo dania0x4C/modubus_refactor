@@ -2,7 +2,7 @@ import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nes
 import { externalHttpClient } from 'src/lib/util/external-http'
 import { TtlCache } from 'src/lib/util/ttl-cache'
 import { externalApiCallCounter } from 'src/lib/util/api-call-counter'
-import { BusStopApiService, isSeoulBusApiMock } from 'src/api/bus-stop-api/bus-stop-api.service'
+import { BusStopApiService } from 'src/api/bus-stop-api/bus-stop-api.service'
 import { BusLeg, PlaceResult, RouteLeg, RoutePlan } from './Dto/route-plan'
 import { mockRoutePlans, mockSearchPlaces } from './mock/route-fixtures'
 
@@ -13,6 +13,16 @@ const ODSAY_URL = 'https://api.odsay.com/v1/api/searchPubTransPathT'
 const KAKAO_KEYWORD_URL = 'https://dapi.kakao.com/v2/local/search/keyword.json'
 // 서울 영역(대략)으로 장소 검색을 제한한다: 서울 기준 서비스
 const SEOUL_RECT = '126.76,37.41,127.19,37.70'
+
+/** ODsay 키가 없을 때 경로만 테스트 데이터로 동작한다 (서울 버스 API·카카오와 따로 켜고 끈다) */
+export function isRouteApiMock(): boolean {
+  return process.env.ROUTE_API_MOCK === 'true'
+}
+
+/** 카카오 키가 없을 때 목적지 검색만 테스트 데이터로 동작한다 */
+export function isPlaceApiMock(): boolean {
+  return process.env.PLACE_API_MOCK === 'true'
+}
 
 /**
  * 길찾기: 목적지 검색(카카오) + 버스↔버스 환승 경로(ODsay, 버스만).
@@ -28,7 +38,7 @@ export class RouteService {
   async searchPlaces(query: string): Promise<{ isMock: boolean; places: PlaceResult[] }> {
     const q = (query ?? '').trim()
     if (q.length < 2) throw new BadRequestException('목적지를 두 글자 이상 입력해 주세요')
-    if (isSeoulBusApiMock()) return { isMock: true, places: mockSearchPlaces(q) }
+    if (isPlaceApiMock()) return { isMock: true, places: mockSearchPlaces(q) }
 
     const places = await this.placeCache.getOrFetch(q, async () => {
       externalApiCallCounter.increment('kakaoKeywordSearch')
@@ -56,7 +66,7 @@ export class RouteService {
         throw new BadRequestException('출발지와 도착지 위치가 필요합니다')
       }
     }
-    if (isSeoulBusApiMock()) return { isMock: true, plans: mockRoutePlans(to.name ?? '[테스트] 도착지') }
+    if (isRouteApiMock()) return { isMock: true, plans: mockRoutePlans(to.name ?? '[테스트] 도착지') }
 
     const key = [from.latitude, from.longitude, to.latitude, to.longitude].map((v) => v.toFixed(4)).join(':')
     const plans = await this.planCache.getOrFetch(key, async () => {

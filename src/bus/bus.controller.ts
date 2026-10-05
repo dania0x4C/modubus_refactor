@@ -13,6 +13,7 @@ import {
 import { JwtAuthGuard } from 'src/lib/guard/jwt-auth.guard'
 import { RequestWithUser } from 'src/lib/class/request-with-user.class'
 import { isSeoulBusApiMock } from 'src/api/bus-stop-api/bus-stop-api.service'
+import { isRouteApiMock } from 'src/route/route.service'
 
 @UseGuards(JwtAuthGuard)
 @Controller('bus')
@@ -38,7 +39,7 @@ export class BusController {
   // 앱용: 서버가 테스트 데이터 모드인지 (테스트 모드면 앱은 실제 GPS 대신 고정 테스트 위치를 쓴다)
   @Get('/mode')
   getMode() {
-    return { isMock: isSeoulBusApiMock() }
+    return { isMock: isSeoulBusApiMock(), routeMock: isRouteApiMock() }
   }
 
   // 앱용: 내 위치 근처 서울 버스 정류장

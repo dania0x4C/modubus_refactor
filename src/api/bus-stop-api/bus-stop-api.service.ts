@@ -111,8 +111,8 @@ export class BusStopApiService {
         stationNm: item.stNm,
         staOrd: item.staOrd,
         direction: item.adirection ?? '', // nxtStn은 다음 정류장 '순번'이라 방향 표시에 쓰지 않는다
-        first: toArrivingBus(item.arrmsg1, item.plainNo1, item.busType1),
-        second: toArrivingBus(item.arrmsg2, item.plainNo2, item.busType2),
+        first: toArrivingBus(item.arrmsg1, item.plainNo1, item.vehId1, item.busType1),
+        second: toArrivingBus(item.arrmsg2, item.plainNo2, item.vehId2, item.busType2),
       }))
     })
   }
@@ -246,12 +246,28 @@ export class BusStopApiService {
   }
 }
 
-// 서울 API는 도착 예정 버스가 없으면 차량번호를 비우고 "운행종료"/"출발대기" 같은 문구만 준다
+const blank = (v: unknown): string | null => {
+  const s = typeof v === 'string' ? v.trim() : ''
+  return s && s !== '0' ? s : null
+}
+
+/**
+ * 서울 도착 정보 한 칸 → 앱용 버스. 실제 응답(2026-10 확인)은 차량번호(plainNo)가 비어 있고 차량 ID(vehId)만 있는 경우가 많다.
+ * 운행종료·도착 정보 없음이면 null, 그 밖에는 차량을 몰라도 도착 안내 문구는 보여준다.
+ */
 function toArrivingBus(
   arrmsg: string,
   plainNo: string,
+  vehId: string,
   busType: string,
 ): ArrivingBus | null {
-  if (!plainNo || plainNo === ' ') return null
-  return { arrmsg, vehicleno: plainNo, lowFloor: busType === '1' }
+  const msg = (arrmsg ?? '').trim()
+  if (!msg || msg.includes('운행종료') || msg.includes('도착정보 없음')) return null
+  const plate = blank(plainNo)
+  return {
+    arrmsg: msg,
+    vehicleno: plate ?? blank(vehId),
+    plateNo: plate,
+    lowFloor: busType === '1',
+  }
 }

@@ -32,8 +32,8 @@ const arrivals = (stId: string, stationNm: string): StationArrival[] => [
     stationNm,
     staOrd: '21',
     direction: '도봉산 방면',
-    first: { arrmsg: '2분후[1번째 전]', vehicleno: '테스트74사0140', lowFloor: true },
-    second: { arrmsg: '11분후[5번째 전]', vehicleno: '테스트74사1140', lowFloor: false },
+    first: { arrmsg: '2분후[1번째 전]', vehicleno: '테스트74사0140', plateNo: '테스트74사0140', lowFloor: true },
+    second: { arrmsg: '11분후[5번째 전]', vehicleno: '테스트74사1140', plateNo: '테스트74사1140', lowFloor: false },
   },
   {
     routeNm: '402',
@@ -42,7 +42,7 @@ const arrivals = (stId: string, stationNm: string): StationArrival[] => [
     stationNm,
     staOrd: '14',
     direction: '장지공영차고지 방면',
-    first: { arrmsg: '5분후[2번째 전]', vehicleno: '테스트74사0402', lowFloor: true },
+    first: { arrmsg: '5분후[2번째 전]', vehicleno: '테스트74사0402', plateNo: '테스트74사0402', lowFloor: true },
     second: null,
   },
   {
@@ -52,8 +52,8 @@ const arrivals = (stId: string, stationNm: string): StationArrival[] => [
     stationNm,
     staOrd: '9',
     direction: '상명대 방면',
-    first: { arrmsg: '곧 도착', vehicleno: '테스트70사7016', lowFloor: false },
-    second: { arrmsg: '18분후[7번째 전]', vehicleno: '테스트70사1716', lowFloor: true },
+    first: { arrmsg: '곧 도착', vehicleno: '테스트70사7016', plateNo: '테스트70사7016', lowFloor: false },
+    second: { arrmsg: '18분후[7번째 전]', vehicleno: '테스트70사1716', plateNo: '테스트70사1716', lowFloor: true },
   },
 ]
 
