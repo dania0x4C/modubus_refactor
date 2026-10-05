@@ -1,0 +1,38 @@
+/** 목적지 검색 결과 (카카오 장소 검색) */
+export interface PlaceResult {
+  name: string
+  address: string
+  latitude: number
+  longitude: number
+}
+
+export interface WalkLeg {
+  type: 'WALK'
+  minutes: number
+  distanceMeters: number
+}
+
+export interface BusLeg {
+  type: 'BUS'
+  busNos: string[] // 이 구간에서 탈 수 있는 노선들 (같은 구간을 가는 버스가 여러 개일 수 있다)
+  startName: string // 타는 정류장
+  startArsId: string | null // 서울 정류장 번호 (도착 정보·도움 요청 연결용)
+  startLatitude: number
+  startLongitude: number
+  endName: string // 내리는 정류장
+  endArsId: string | null
+  stationCount: number // 몇 정류장 가는지
+  minutes: number
+  stops: string[] // 지나는 정류장 이름 (타는 곳 ~ 내리는 곳)
+}
+
+export type RouteLeg = WalkLeg | BusLeg
+
+/** 출발지 → 목적지 버스 경로 하나 (버스↔버스 환승 포함) */
+export interface RoutePlan {
+  totalMinutes: number
+  transferCount: number // 환승 횟수 = 버스 구간 수 - 1
+  walkMinutes: number
+  fare: number
+  legs: RouteLeg[]
+}

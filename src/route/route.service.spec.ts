@@ -1,0 +1,98 @@
+import { parseOdsayPlans, RouteService } from './route.service'
+import { externalHttpClient } from 'src/lib/util/external-http'
+import { externalApiCallCounter } from 'src/lib/util/api-call-counter'
+import { BusStopApiService } from 'src/api/bus-stop-api/bus-stop-api.service'
+
+// ODsay searchPubTransPathT 문서 구조를 따른 샘플: 걷기 → 402번 → 걷기(환승) → 7016번 → 걷기
+const odsayTransfer = {
+  result: {
+    path: [
+      {
+        pathType: 2,
+        info: { totalTime: 34, payment: 1500, busTransitCount: 2, totalWalk: 360 },
+        subPath: [
+          { trafficType: 3, distance: 120, sectionTime: 2 },
+          {
+            trafficType: 2,
+            distance: 1800,
+            sectionTime: 6,
+            stationCount: 2,
+            lane: [{ busNo: '402', type: 11, busID: 1 }],
+            startName: '시청앞',
+            startX: 126.9779,
+            startY: 37.5663,
+            startArsID: '01-001',
+            endName: '광화문',
+            endArsID: '01-003',
+            passStopList: { stations: [{ stationName: '시청앞', arsID: '01-001' }, { stationName: '서울광장' }, { stationName: '광화문', arsID: '01-003' }] },
+          },
+          { trafficType: 3, distance: 90, sectionTime: 2 },
+          {
+            trafficType: 2,
+            distance: 5200,
+            sectionTime: 22,
+            stationCount: 7,
+            lane: [{ busNo: '7016', type: 11 }, { busNo: '7021', type: 11 }],
+            startName: '광화문.정부서울청사',
+            startX: 126.9768,
+            startY: 37.5704,
+            endName: '이대입구',
+            passStopList: { stations: [{ stationName: '광화문.정부서울청사' }, { stationName: '이대입구' }] },
+          },
+          { trafficType: 3, distance: 0, sectionTime: 0 },
+        ],
+      },
+    ],
+  },
+}
+
+describe('길찾기: ODsay 응답 해석', () => {
+  it('버스 → 걷기(환승) → 버스 구간을 순서대로 모두 남기고 환승 횟수를 센다', () => {
+    const [plan] = parseOdsayPlans(odsayTransfer)
+    expect(plan.transferCount).toBe(1)
+    expect(plan.totalMinutes).toBe(34)
+    expect(plan.walkMinutes).toBe(4) // 0분 걷기 구간은 버린다
+    expect(plan.legs.map((l) => l.type)).toEqual(['WALK', 'BUS', 'WALK', 'BUS'])
+    const [first, second] = plan.legs.filter((l) => l.type === 'BUS') as any[]
+    expect(first).toMatchObject({ busNos: ['402'], startArsId: '01001', endArsId: '01003', stationCount: 2 })
+    expect(first.stops).toEqual(['시청앞', '서울광장', '광화문'])
+    expect(second.busNos).toEqual(['7016', '7021']) // 같은 구간을 가는 여러 노선
+    expect(second.startArsId).toBeNull() // 정류장 번호가 없으면 서비스가 주변 정류장으로 채운다
+  })
+
+  it('출발·도착이 너무 가깝거나(-98) 결과 없음(-99)은 빈 경로', () => {
+    expect(parseOdsayPlans({ error: { code: '-98', msg: '출, 도착지가 700m이내입니다.' } })).toEqual([])
+    expect(parseOdsayPlans({ error: [{ code: '-99', message: '검색결과가 없습니다.' }] })).toEqual([])
+  })
+
+  it('그 밖의 오류(키 오류 등)는 원인이 보이는 502 에러', () => {
+    expect(() => parseOdsayPlans({ error: [{ code: '500', message: 'ApiKeyAuthFailed' }] })).toThrow('길찾기 API 응답 오류')
+  })
+})
+
+describe('길찾기: 외부 호출 최적화', () => {
+  let get: jest.SpyInstance
+  const busStop = { getNearbyStations: jest.fn(async () => [{ arsId: '01002', stationId: 'X', stationNm: '광화문.정부서울청사', distanceMeters: 30 }]) }
+
+  beforeEach(() => {
+    delete process.env.BUS_API_MOCK
+    externalApiCallCounter.reset()
+    busStop.getNearbyStations.mockClear()
+    get = jest.spyOn(externalHttpClient, 'get').mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 20))
+      return { data: odsayTransfer }
+    })
+  })
+  afterEach(() => get.mockRestore())
+
+  it('같은 출발·도착 경로를 5명이 동시에 찾아도 ODsay 호출은 1번, 빠진 정류장 번호는 이름이 같은 주변 정류장으로 채운다', async () => {
+    const service = new RouteService(busStop as unknown as BusStopApiService)
+    const from = { latitude: 37.5663, longitude: 126.9779 }
+    const to = { latitude: 37.5568, longitude: 126.9456 }
+    const results = await Promise.all(Array.from({ length: 5 }, () => service.searchPlans(from, to)))
+    expect(externalApiCallCounter.snapshot()).toEqual({ searchPubTransPathT: 1 })
+    const second = results[0].plans[0].legs.filter((l) => l.type === 'BUS')[1] as any
+    expect(second.startArsId).toBe('01002')
+    expect(busStop.getNearbyStations).toHaveBeenCalledTimes(1)
+  })
+})
