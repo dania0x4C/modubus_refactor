@@ -14,6 +14,14 @@ import { DriverService } from 'src/driver/driver.service'
 import { BusRouteInfo } from 'src/api/odsay-api/Dto/busRouteInfo'
 import { BusArrivalInfo } from 'src/api/bus-stop-api/Dto/busArriveInfo'
 import { MyBoardingInfo } from './Dto/myBoardingInfo'
+import { isSeoulBusApiMock } from 'src/api/bus-stop-api/bus-stop-api.service'
+
+// 앱에서 탑승 등록한 서울 버스 중 기사 앱에 등록되지 않은 차량을 묶어두는 회사
+const UNREGISTERED_SEOUL_COMPANY = {
+  code: 'SEOUL_UNREGISTERED',
+  name: '서울(기사 미등록)',
+  cityCode: '21', // 이 코드베이스에서 서울을 뜻하는 값 (node-api fetchRouteDetails 참고)
+}
 
 @Injectable()
 export class BusService {
@@ -241,6 +249,78 @@ export class BusService {
     await this.driverService.notifyBusPassengersChanged(boarding.busId)
 
     return { message: 'Boarding confirmed.' }
+  }
+
+  // 앱용: 좌표 근처 서울 버스 정류장
+  async getNearbyStations(latitude: number, longitude: number) {
+    const stations = await this.busStopApiService.getNearbyStations(
+      latitude,
+      longitude,
+    )
+    return { isMock: isSeoulBusApiMock(), stations }
+  }
+
+  // 앱용: 정류장 이름 검색 (2글자 이상)
+  async searchStations(query: string) {
+    const q = (query ?? '').trim()
+    if (q.length < 2) {
+      throw new BadRequestException('정류장 이름을 두 글자 이상 입력해 주세요')
+    }
+    const stations = await this.busStopApiService.searchStations(q)
+    return { isMock: isSeoulBusApiMock(), stations: stations.slice(0, 20) }
+  }
+
+  // 앱용: 정류장 도착 예정 버스
+  async getStationArrivals(arsId: string) {
+    const arrivals = await this.busStopApiService.getStationArrivals(arsId)
+    return { isMock: isSeoulBusApiMock(), arrivals }
+  }
+
+  /**
+   * 앱용 탑승 등록: 도착 정보에서 고른 실제 서울 버스(차량번호)에 탑승 중임을 등록한다.
+   * 기존 reserveBus는 기사 앱에 등록된 버스만 받기 때문에, 동일 버스 도움 요청 매칭을 위해
+   * 미등록 차량은 Bus 행을 만들어 두고 Boarding을 새로 건다(기존 탑승 기록은 교체).
+   */
+  async registerRide(
+    userId: number,
+    vehicleno: string,
+    routnm: string,
+    stationName: string,
+  ) {
+    if (!vehicleno || !routnm || !stationName) {
+      throw new BadRequestException('차량번호, 노선번호, 정류장 이름은 필수입니다')
+    }
+
+    const company = await this.prisma.busCompany.upsert({
+      where: { code: UNREGISTERED_SEOUL_COMPANY.code },
+      update: {},
+      create: UNREGISTERED_SEOUL_COMPANY,
+    })
+    const bus = await this.prisma.bus.upsert({
+      where: { vehicleno },
+      update: {},
+      create: { vehicleno, routnm, operation: false, busCompanyId: company.id },
+    })
+
+    const previous = await this.prisma.boarding.findUnique({ where: { userId } })
+    if (previous) {
+      await this.prisma.boarding.delete({ where: { id: previous.id } })
+      await this.driverService.notifyBusPassengersChanged(previous.busId)
+    }
+
+    await this.prisma.boarding.create({
+      data: {
+        busId: bus.id,
+        userId,
+        startStation: stationName,
+        endStation: '',
+        boarded: true,
+        boardedAt: new Date(),
+      },
+    })
+    await this.driverService.notifyBusPassengersChanged(bus.id)
+
+    return this.getMyBoarding(userId)
   }
 
   /** 내가 현재 예약(또는 탑승 확정)한 버스 정보를 조회한다. 예약이 없으면 null을 반환한다. */

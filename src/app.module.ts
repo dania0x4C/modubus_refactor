@@ -9,6 +9,7 @@ import { NodeApiModule } from './api/node-api/node-api.module'
 import { LocationSearchApiModule } from './api/location-search-api/location-search-api.module'
 import { OdsayApiModule } from './api/odsay-api/odsay-api.module'
 import { HelpRequestModule } from './help-request/help-request.module'
+import { RouteModule } from './route/route.module'
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { HelpRequestModule } from './help-request/help-request.module'
     LocationSearchApiModule,
     OdsayApiModule,
     HelpRequestModule,
+    RouteModule,
   ],
   controllers: [AppController],
   providers: [AppService],

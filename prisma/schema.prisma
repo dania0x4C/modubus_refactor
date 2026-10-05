@@ -23,8 +23,11 @@ enum DisableType {
 
 /// 버스기사에게 전달될 요구사항
 enum Require {
-  SLOWER /// 느린 정차 필요
-  WHEELCHAIR /// 휠체어 탑승자
+  SLOWER /// 느린 정차 필요 (앉을 때까지 천천히 출발)
+  WHEELCHAIR /// 휠체어 탑승자 (경사판 필요)
+  BUS_NUMBER /// 버스 번호를 알려주세요 (시각장애)
+  BOARDING_GUIDE /// 탑승 안내 (문 위치·계단 안내, 팔 잡아주기)
+  SEAT /// 좌석 양보
 
   // TODO: 요구사항 종류 논의 필요
 }
@@ -42,7 +45,9 @@ enum CompanyName {
 enum HelpRequestStatus {
   PENDING /// 아직 아무도 수락하지 않음
   ACCEPTED /// 다른 이용자가 수락함
-  CANCELLED /// 요청자가 취소함
+  COMPLETED /// 수락된 뒤 요청자가 도움 받기를 완료함
+  CANCELLED /// 수락 전에 요청자가 취소함
+  EXPIRED /// 10분 동안 아무도 수락하지 않아 자동 만료됨
 }
 
 model User {
@@ -54,6 +59,7 @@ model User {
   boarding           Boarding?
   helpRequestsMade   HelpRequest[]  @relation("HelpRequester")
   helpRequestsHelped HelpRequest[]  @relation("HelpHelper")
+  helpMessages       HelpMessage[]
 }
 
 /// 유저의 즐겨찾기 정보 (노선번호:정류장ID 1:1)
@@ -62,6 +68,7 @@ model UserFavorite {
   routnm      String /// 버스(노선) 번호
   startNodeId String @map("start_node_id") /// 시작(출발) 정류장 ID
   endNodeId   String @map("end_node_id") /// 끝(도착) 정류장 ID
+  stationName String? @map("station_name") /// 시작 정류장 이름 (앱 즐겨찾기 표시용)
   User        User?  @relation(fields: [userId], references: [id])
   userId      Int?   @map("user_id")
 }
@@ -105,20 +112,43 @@ model Boarding {
   boardedAt    DateTime? @map("boarded_at")
 }
 
-/// 특정 버스에 탑승하려는 이용자가 주변의 다른 이용자에게 보내는 탑승 도움 요청
-/// (지오펜싱: 요청/조회 시점의 위경도를 기준으로 반경 내의 요청만 노출한다)
+/// 특정 버스에 탑승하려는 이용자가 다른 이용자에게 보내는 탑승 도움 요청
+/// 두 가지 매칭 방식으로 노출된다:
+///  - 지오펜싱: 요청/조회 시점의 위경도를 기준으로 반경 내의 요청만 노출 (위경도가 있는 요청만)
+///  - 동일 버스: 조회자가 예약/탑승 중인 버스와 같은 차량(vehicleno) 또는 같은 노선(routnm)의 요청만 노출
 model HelpRequest {
   id           Int               @id @default(autoincrement())
   requester    User              @relation("HelpRequester", fields: [requesterId], references: [id])
   requesterId  Int               @map("requester_id")
   routnm       String /// 탑승 예정 버스 노선번호
+  vehicleno    String? /// 탑승 예정 차량번호 (지정 시 동일 차량 탑승자에게만 매칭)
   stationName  String            @map("station_name") /// 탑승 예정 정류장 이름
-  latitude     Float /// 요청 시점 요청자의 위도
-  longitude    Float /// 요청 시점 요청자의 경도
+  needs        String            @default("") /// 필요한 도움 유형 (Require 값을 쉼표로 연결, MySQL은 enum 배열을 지원하지 않음)
+  note         String?           @db.VarChar(60) /// 도우미가 알아볼 수 있는 인상착의 메모 (예: 빨간 모자, 흰 지팡이)
+  latitude     Float? /// 요청 시점 요청자의 위도 (지오펜싱 매칭에만 사용)
+  longitude    Float? /// 요청 시점 요청자의 경도 (지오펜싱 매칭에만 사용)
   status       HelpRequestStatus @default(PENDING)
   helper       User?             @relation("HelpHelper", fields: [helperId], references: [id])
   helperId     Int?              @map("helper_id")
   createdAt    DateTime          @default(now()) @map("created_at")
+  acceptedAt   DateTime?         @map("accepted_at") /// 도우미가 수락한 시각 (요청→수락 소요시간 측정용)
+  finishedAt   DateTime?         @map("finished_at") /// 완료 또는 취소된 시각
+  messages     HelpMessage[]
 
   @@index([status])
+  @@index([helperId, status])
+}
+
+/// 수락된 도움 요청에서 요청자·도우미가 주고받는 빠른 메시지.
+/// 낯선 사람 간 자유 대화는 안전장치(신고·차단)가 먼저 필요하므로, 정해진 문구 코드만 저장한다.
+model HelpMessage {
+  id            Int         @id @default(autoincrement())
+  helpRequest   HelpRequest @relation(fields: [helpRequestId], references: [id], onDelete: Cascade)
+  helpRequestId Int         @map("help_request_id")
+  sender        User        @relation(fields: [senderId], references: [id])
+  senderId      Int         @map("sender_id")
+  code          String      @db.VarChar(30) /// 빠른 메시지 코드 (help-request/quick-messages.ts)
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  @@index([helpRequestId])
 }

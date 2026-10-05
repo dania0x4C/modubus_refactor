@@ -1,23 +1,16 @@
 import { NestFactory } from '@nestjs/core'
+import { NestExpressApplication } from '@nestjs/platform-express'
+import { Logger } from '@nestjs/common'
 import { AppModule } from './app.module'
-import { ValidationPipe } from '@nestjs/common'
 import * as dotenv from 'dotenv'
-import * as cookieParser from 'cookie-parser'
-import { UncaughtExceptionsFilter } from './lib/pipe/uncaught-exceptions.filter'
+import { configureApp, serveWebApp } from './app.setup'
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule)
+  const app = await NestFactory.create<NestExpressApplication>(AppModule)
   dotenv.config()
-  app.use(cookieParser())
-  app.useGlobalPipes(new ValidationPipe())
-  app.useGlobalFilters(new UncaughtExceptionsFilter())
-  app.enableCors({
-    origin: ['http://localhost:5173', 'https://modubus.jaemin-dev.store/'],
-    credentials: true,
-    allowedHeaders: ['*'],
-    exposedHeaders: ['Authorization', 'Content-Type'],
-    maxAge: 86400, // 1 day
-  })
-  await app.listen(3000)
+  configureApp(app)
+  const webDir = serveWebApp(app)
+  if (webDir) new Logger('Bootstrap').log(`웹앱 서빙: ${webDir}`)
+  await app.listen(Number(process.env.PORT ?? 3000))
 }
 bootstrap()

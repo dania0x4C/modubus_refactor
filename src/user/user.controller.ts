@@ -1,4 +1,4 @@
-import { Prisma, Require } from '@prisma/client'
+import { DisableType, Prisma, Require } from '@prisma/client'
 import {
   UserFavoriteService,
   UserNeedsService,
@@ -75,6 +75,24 @@ export class UserController {
     const tokens = await this.userService.reissueAccessToken(refreshToken)
     res.setHeader('authorization', `Bearer ${tokens.accessToken}`)
     res.cookie(this.REFRESH_TOKEN_NAME, tokens.refreshToken)
+  }
+
+  /** 앱 '내 정보' 조회: 장애 유형과 기본 도움 유형 */
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  async getMyProfile(@Req() req: RequestWithUser) {
+    return this.userService.getProfile(req.user.userId)
+  }
+
+  /** 앱 '내 정보' 저장: { disableType?, needs? } (needs는 통째로 교체) */
+  @UseGuards(JwtAuthGuard)
+  @Put('me')
+  async updateMyProfile(
+    @Req() req: RequestWithUser,
+    @Body('disableType') disableType?: DisableType,
+    @Body('needs') needs?: Require[],
+  ) {
+    return this.userService.updateProfile(req.user.userId, { disableType, needs })
   }
 
   /**
