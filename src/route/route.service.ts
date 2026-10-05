@@ -9,6 +9,11 @@ import { mockRoutePlans, mockSearchPlaces } from './mock/route-fixtures'
 const PLACE_SEARCH_TTL_MS = 10 * 60 * 1000 // 장소 검색 결과는 자주 안 바뀜
 const ROUTE_PLAN_TTL_MS = 5 * 60 * 1000 // 같은 출발·도착(약 11m 단위) 경로는 5분간 재사용
 const MAX_PLANS = 5
+// ODsay Basic 요금제는 하루 30건. 한도를 넘는 호출이 나가지 않도록 서버가 직접 센다 (ODSAY_DAILY_LIMIT로 조정)
+const DEFAULT_ODSAY_DAILY_LIMIT = 30
+export const ROUTE_LIMIT_MESSAGE =
+  '오늘 길찾기 검색 한도를 다 썼어요. 내일 다시 시도해 주세요. 정류장 도착 정보와 도움 요청은 계속 쓸 수 있어요.'
+const ROUTE_UNAVAILABLE_MESSAGE = '지금은 길찾기 서비스에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.'
 const ODSAY_URL = 'https://api.odsay.com/v1/api/searchPubTransPathT'
 const KAKAO_KEYWORD_URL = 'https://dapi.kakao.com/v2/local/search/keyword.json'
 // 서울 영역(대략)으로 장소 검색을 제한한다: 서울 기준 서비스
@@ -28,10 +33,39 @@ export function isPlaceApiMock(): boolean {
  * 길찾기: 목적지 검색(카카오) + 버스↔버스 환승 경로(ODsay, 버스만).
  * 외부 호출은 기존 최적화 방식(TTL 캐시 + in-flight 공유 + 호출량 계측)을 따른다.
  */
+/** 한국 시간 기준 날짜 (ODsay 일일 한도는 날짜 단위) */
+const kstDate = (now = Date.now()) => new Date(now + 9 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
 @Injectable()
 export class RouteService {
   private readonly placeCache = new TtlCache<string, PlaceResult[]>(PLACE_SEARCH_TTL_MS)
   private readonly planCache = new TtlCache<string, RoutePlan[]>(ROUTE_PLAN_TTL_MS)
+  private odsayUsage = { date: kstDate(), count: 0 }
+
+  /** 오늘 ODsay 호출 수 (캐시로 처리된 검색은 세지 않는다) */
+  getOdsayUsage(): { date: string; count: number; limit: number } {
+    this.rollOdsayDay()
+    return { ...this.odsayUsage, limit: this.odsayDailyLimit() }
+  }
+
+  private odsayDailyLimit(): number {
+    const v = Number(process.env.ODSAY_DAILY_LIMIT)
+    return Number.isFinite(v) && v > 0 ? v : DEFAULT_ODSAY_DAILY_LIMIT
+  }
+
+  private rollOdsayDay() {
+    const today = kstDate()
+    if (this.odsayUsage.date !== today) this.odsayUsage = { date: today, count: 0 }
+  }
+
+  /** 한도에 닿았으면 ODsay를 부르지 않고 안내한다. 부를 수 있으면 사용량을 1 올린다 */
+  private reserveOdsayCall() {
+    this.rollOdsayDay()
+    if (this.odsayUsage.count >= this.odsayDailyLimit()) {
+      throw new HttpException(ROUTE_LIMIT_MESSAGE, HttpStatus.TOO_MANY_REQUESTS)
+    }
+    this.odsayUsage.count += 1
+  }
 
   constructor(private readonly busStopApiService: BusStopApiService) {}
 
@@ -70,6 +104,7 @@ export class RouteService {
 
     const key = [from.latitude, from.longitude, to.latitude, to.longitude].map((v) => v.toFixed(4)).join(':')
     const plans = await this.planCache.getOrFetch(key, async () => {
+      this.reserveOdsayCall()
       externalApiCallCounter.increment('searchPubTransPathT')
       const { data } = await externalHttpClient.get(ODSAY_URL, {
         params: {
@@ -121,12 +156,16 @@ export function parseOdsayPlans(data: any): RoutePlan[] {
   const error = Array.isArray(data?.error) ? data.error[0] : data?.error
   if (error) {
     const code = String(error.code ?? '')
+    const msg = String(error.msg ?? error.message ?? '')
     // -98: 출발지와 도착지가 가까움(700m 이내), -99: 검색 결과 없음 → 경로 없음으로 처리
     if (code === '-98' || code === '-99') return []
-    throw new HttpException(
-      `길찾기 API 응답 오류 (code=${code}, msg=${error.msg ?? error.message ?? ''})`,
-      HttpStatus.BAD_GATEWAY,
-    )
+    // 호출 한도 초과로 보이는 응답은 사용자에게 한도 안내로 바꾼다
+    if (/limit|exceed|quota|초과|한도/i.test(msg)) {
+      throw new HttpException(ROUTE_LIMIT_MESSAGE, HttpStatus.TOO_MANY_REQUESTS)
+    }
+    // 키 인증 실패·서비스 비활성화 등: 원인은 서버 로그에 남기고 사용자에게는 일반 안내
+    console.error(`ODsay 응답 오류 code=${code} msg=${msg}`)
+    throw new HttpException(ROUTE_UNAVAILABLE_MESSAGE, HttpStatus.SERVICE_UNAVAILABLE)
   }
 
   const paths: any[] = data?.result?.path ?? []

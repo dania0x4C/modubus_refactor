@@ -65,8 +65,44 @@ describe('길찾기: ODsay 응답 해석', () => {
     expect(parseOdsayPlans({ error: [{ code: '-99', message: '검색결과가 없습니다.' }] })).toEqual([])
   })
 
-  it('그 밖의 오류(키 오류 등)는 원인이 보이는 502 에러', () => {
-    expect(() => parseOdsayPlans({ error: [{ code: '500', message: 'ApiKeyAuthFailed' }] })).toThrow('길찾기 API 응답 오류')
+  it('키 인증 실패 등은 사용자용 안내(503)로 바꾼다', () => {
+    expect(() => parseOdsayPlans({ error: [{ code: '500', message: '[ApiKeyAuthFailed] ApiKey authentication failed.' }] })).toThrow(
+      '길찾기 서비스에 연결하지 못했어요',
+    )
+  })
+
+  it('한도 초과로 보이는 응답은 한도 안내(429)로 바꾼다', () => {
+    try {
+      parseOdsayPlans({ error: [{ code: '429', message: 'Daily call limit exceeded' }] })
+      throw new Error('에러가 나야 함')
+    } catch (e: any) {
+      expect(e.getStatus()).toBe(429)
+      expect(e.message).toContain('한도를 다 썼어요')
+    }
+  })
+})
+
+describe('길찾기: ODsay 일일 한도', () => {
+  let get: jest.SpyInstance
+  beforeEach(() => {
+    delete process.env.ROUTE_API_MOCK
+    process.env.ODSAY_DAILY_LIMIT = '2'
+    get = jest.spyOn(externalHttpClient, 'get').mockResolvedValue({ data: odsayTransfer })
+  })
+  afterEach(() => {
+    get.mockRestore()
+    delete process.env.ODSAY_DAILY_LIMIT
+  })
+
+  it('한도만큼만 ODsay를 부르고, 그 뒤에는 부르지 않고 한도 안내를 준다 (같은 경로 캐시는 세지 않음)', async () => {
+    const service = new RouteService({ getNearbyStations: async () => [] } as unknown as BusStopApiService)
+    const from = { latitude: 37.5663, longitude: 126.9779 }
+    await service.searchPlans(from, { latitude: 37.1, longitude: 127.1 })
+    await service.searchPlans(from, { latitude: 37.1, longitude: 127.1 }) // 캐시
+    await service.searchPlans(from, { latitude: 37.2, longitude: 127.2 })
+    await expect(service.searchPlans(from, { latitude: 37.3, longitude: 127.3 })).rejects.toThrow('한도를 다 썼어요')
+    expect(get).toHaveBeenCalledTimes(2)
+    expect(service.getOdsayUsage()).toMatchObject({ count: 2, limit: 2 })
   })
 })
 
