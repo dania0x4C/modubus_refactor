@@ -44,18 +44,19 @@ docker compose up -d modubus-database
 DATABASE_URL=mysql://root:rootpw@127.0.0.1:3306/db npx prisma migrate deploy
 cd ../ModubusWeb && npm install && npm run build          # 웹앱 빌드 → 백엔드가 서빙
 cd ../ModubusBackend && npx nest build
-DATABASE_URL=mysql://root:rootpw@127.0.0.1:3306/db BUS_API_MOCK=true node dist/src/main.js
+DATABASE_URL=mysql://root:rootpw@127.0.0.1:3306/db ROUTE_API_MOCK=true node dist/src/main.js
 # http://localhost:3000  (두 사용자 테스트: 일반 창 + 시크릿 창)
 ```
-- `BUS_API_MOCK=true`: 키가 없을 때 테스트 데이터(환승 경로 포함)로 동작. 모든 창이 같은 테스트 위치(서울시청)를 써서 50m 매칭이 맞는다. 화면에 "테스트 데이터" 배너가 뜬다.
+- 테스트 모드는 API별로 켠다: `BUS_API_MOCK`(서울 버스), `PLACE_API_MOCK`(카카오), `ROUTE_API_MOCK`(ODsay). 지금 권장 실행은 `ROUTE_API_MOCK=true`만 켜기(경로만 테스트 데이터, 화면에 안내 표시).
+- 버스가 테스트 데이터면 모든 창이 서울시청 위치를 쓴다. 실데이터에서 서울 밖이면 내 정보 → 위치 기준 → "서울시청(테스트)".
 - `.env`의 `DATABASE_URL` 호스트 `modubus-database`는 도커 안에서만 맞다. PC에서 띄울 때는 `127.0.0.1`.
 
 ## 외부 API와 키 상태
 | 용도 | API | `.env` | 상태 |
 |---|---|---|---|
-| 정류장·도착·정류장 검색 | 서울 버스 `ws.bus.go.kr` | `BUS_API_KEY` | ❌ 임시값 `test` (401 확인) |
-| 목적지 검색 | 카카오 로컬 키워드 | `KAKAO_REST_API_KEY` | ❌ 임시값 |
-| 버스 경로 | ODsay `searchPubTransPathT`(버스만) | `ODSAY_KEY` | ❌ 임시값, 서버 IP 등록 필요 여부 확인 |
+| 정류장·도착·정류장 검색 | 서울 버스 `ws.bus.go.kr` | `BUS_API_KEY` | ✅ 실데이터 확인 (2026-10-05) |
+| 목적지 검색 | 카카오 로컬 키워드 | `KAKAO_REST_API_KEY` | ✅ 실데이터 확인 |
+| 버스 경로 | ODsay `searchPubTransPathT`(버스만) | `ODSAY_KEY` | ❌ 콘솔에서 서비스 "비활성화", 서버 IP에 `125.142.127.37` 미등록 → 활성화·IP 등록 필요 (Basic 30건 한도 확인) |
 | 우회·통제(AX) | 서울 열린데이터광장 돌발정보 | (미설정) | 키 발급 예정 |
 
 외부 호출은 모두 TTL 캐시 + in-flight 공유 + 헤더 검증 + `/metrics` 계측을 따른다(introduce.md 7장 방식). 실제 키로는 아직 검증하지 못했다.
@@ -82,12 +83,13 @@ DATABASE_URL=mysql://root:rootpw@127.0.0.1:3306/db BUS_API_MOCK=true node dist/s
 | 길찾기 응답 해석·외부 호출 최적화 | `src/route/route.service.spec.ts`, `src/api/bus-stop-api/bus-stop-api.optimization.spec.ts` | 9건 통과 |
 | 브라우저 시나리오 (휠체어 이용자 + 대학생 도우미, 14단계) | 헤드리스 Chrome, 별도 3001번 서버 | 통과, 콘솔 에러·5xx 없음 |
 | 레이아웃 이동량 | 홈·길찾기·도와주기 진입 및 대기 | 0 |
+| **실데이터 시나리오** (서울 버스·카카오 실제 키) | 실제 시청역 도착 정보, 정류장·목적지 검색, 실제 버스로 동일 버스 매칭 → 수락 → 완료 | 통과, 외부 호출 4회 |
 
 자동 테스트는 사용 중인 3000번 서버를 건드리지 않도록 `PORT=3001` + `db_test`에서 돈다.
 Nest가 자동 생성한 기존 빈 단위 테스트 7개는 의존성 주입 미설정으로 실패한다(이번 작업 이전부터의 문제).
 
 ## 남은 일
-1. **키 발급**: 서울 버스(공공데이터포털), 카카오 REST, ODsay → 실제 응답으로 길찾기·도착 정보 재검증
+1. **ODsay 활성화 + 서버 IP 등록** → 실제 경로 응답으로 해석 코드 재검증 (서울 버스·카카오는 실데이터 확인 완료)
 2. **서울경찰청 집회·통제정보 사용 허락** (교통정보센터 전산실 02-700-5246, 서면으로) — 허락 전에는 수집·서비스 사용 안 함
 3. **AX 단계**: 돌발정보 API + 정보소통광장 목록 수집 → Claude로 비정형 텍스트 구조화 → 노선·정류장 매칭 → 앱 경고. 측정은 우회 기간 단위(노선×정류장×시간), 시간 기준 분할 평가로 규칙 기반과 비교
 4. **실사용 측정**: 요청→수락 시간, 매칭(완료) 성공률, 만료율 — `acceptedAt`·`finishedAt`·상태(COMPLETED/CANCELLED/EXPIRED)로 집계 가능
