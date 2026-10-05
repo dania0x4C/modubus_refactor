@@ -24,9 +24,29 @@ export interface BusLeg {
   stationCount: number // 몇 정류장 가는지
   minutes: number
   stops: string[] // 지나는 정류장 이름 (타는 곳 ~ 내리는 곳)
+  stopArsIds: (string | null)[] // stops와 같은 순서의 정류장 번호 (통제 정류장과 대조용, 모르면 null)
 }
 
 export type RouteLeg = WalkLeg | BusLeg
+
+/** 통제 정류장과 만난 곳 하나 */
+export interface ControlHit {
+  arsId: string
+  stationName: string
+  role: 'BOARD' | 'ALIGHT' | 'PASS' // 타는 곳 / 내리는 곳 / 지나는 곳
+  busNos: string[]
+  notice: 'DETOUR' | 'WARNING'
+  grade: 'CONFIRMED' | 'ESTIMATED'
+  road: string
+  originalText: string // 통제 원문 (그대로 보여 준다)
+  endsAt: string
+}
+
+/** 경로 후보의 통제 판정. NORMAL이 먼저, DETOUR(우회 추천)는 뒤로 정렬된다 */
+export interface PlanControl {
+  level: 'NORMAL' | 'WARNING' | 'DETOUR'
+  hits: ControlHit[]
+}
 
 /** 출발지 → 목적지 버스 경로 하나 (버스↔버스 환승 포함) */
 export interface RoutePlan {
@@ -35,4 +55,5 @@ export interface RoutePlan {
   walkMinutes: number
   fare: number
   legs: RouteLeg[]
+  control?: PlanControl // 진행 중인 통제와 대조한 결과 (응답 직전에 붙인다)
 }

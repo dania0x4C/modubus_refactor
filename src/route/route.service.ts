@@ -5,6 +5,7 @@ import { externalApiCallCounter } from 'src/lib/util/api-call-counter'
 import { BusStopApiService } from 'src/api/bus-stop-api/bus-stop-api.service'
 import { BusLeg, PlaceResult, RouteLeg, RoutePlan } from './Dto/route-plan'
 import { mockRoutePlans, mockSearchPlaces } from './mock/route-fixtures'
+import { TrafficService } from 'src/traffic/traffic.service'
 
 const PLACE_SEARCH_TTL_MS = 10 * 60 * 1000 // 장소 검색 결과는 자주 안 바뀜
 const ROUTE_PLAN_TTL_MS = 5 * 60 * 1000 // 같은 출발·도착(약 11m 단위) 경로는 5분간 재사용
@@ -67,7 +68,10 @@ export class RouteService {
     this.odsayUsage.count += 1
   }
 
-  constructor(private readonly busStopApiService: BusStopApiService) {}
+  constructor(
+    private readonly busStopApiService: BusStopApiService,
+    private readonly trafficService: TrafficService,
+  ) {}
 
   async searchPlaces(query: string): Promise<{ isMock: boolean; places: PlaceResult[] }> {
     const q = (query ?? '').trim()
@@ -100,7 +104,9 @@ export class RouteService {
         throw new BadRequestException('출발지와 도착지 위치가 필요합니다')
       }
     }
-    if (isRouteApiMock()) return { isMock: true, plans: mockRoutePlans(to.name ?? '[테스트] 도착지') }
+    if (isRouteApiMock()) {
+      return { isMock: true, plans: await this.trafficService.annotate(mockRoutePlans(to.name ?? '[테스트] 도착지')) }
+    }
 
     const key = [from.latitude, from.longitude, to.latitude, to.longitude].map((v) => v.toFixed(4)).join(':')
     const plans = await this.planCache.getOrFetch(key, async () => {
@@ -120,7 +126,8 @@ export class RouteService {
       await this.fillMissingArsIds(parsed)
       return parsed
     })
-    return { isMock: false, plans }
+    // 통제 판정은 캐시하지 않는다: 같은 경로라도 그 사이 통제가 시작·해제될 수 있다
+    return { isMock: false, plans: await this.trafficService.annotate(plans) }
   }
 
   /**
@@ -189,6 +196,7 @@ export function parseOdsayPlans(data: any): RoutePlan[] {
             stationCount: Number(sp.stationCount ?? Math.max(stations.length - 1, 0)),
             minutes: Number(sp.sectionTime ?? 0),
             stops: stations.map((s) => s.stationName),
+            stopArsIds: stations.map((s) => toArsId(s.arsID)),
           }
         }
         return null // 버스만 검색하므로 지하철(1)은 오지 않는다

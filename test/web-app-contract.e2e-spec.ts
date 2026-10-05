@@ -150,13 +150,40 @@ describe('웹앱 ↔ 백엔드 연동 (e2e)', () => {
     prisma = app.get(PrismaClient)
     // 이전 실행·수동 테스트에서 남은 10분 지난 요청을 먼저 만료시켜, 테스트 중 만료 이벤트가 끼어들지 않게 한다
     await app.get(HelpRequestService).expireStaleRequests()
+    // 통제 목록은 1분 캐시되므로 길찾기를 처음 부르기 전에 넣는다 (AX 분석 배치가 쓰는 것과 같은 형태)
+    await seedTrafficControls()
 
     await login('requester')
     await login('helper')
     await login('other')
   })
 
+  const controlText = '[e2e] 청계천로 차 없는 거리 행사(청계광장~삼일교, 양방향)'
+  async function seedTrafficControls() {
+    const hour = 60 * 60 * 1000
+    const base = {
+      road: '청계천로', direction: '양방향', closure: '전면', originalText: controlText,
+      startsAt: new Date(Date.now() - hour), endsAt: new Date(Date.now() + hour),
+      firstSeenAt: new Date(), lastSeenAt: new Date(),
+    }
+    // 진행 중인 전면통제: [테스트] 광화문(01003) → 환승 경로의 402번 내리는 곳
+    await prisma.trafficControl.create({
+      data: { ...base, accId: `e2e-${runId}`, segmentNo: 0, grade: 'CONFIRMED', notice: 'DETOUR',
+        stops: { create: [{ arsId: '01003', stationName: '[테스트] 광화문', routes: '402' }] } },
+    })
+    // 미특정(사용자에게 안 보임)과 이미 해제된 통제: [테스트] 시청앞(01001)은 두 경로 모두 타는 곳이지만 영향이 없어야 한다
+    await prisma.trafficControl.create({
+      data: { ...base, accId: `e2e-${runId}`, segmentNo: 1, grade: 'UNSPECIFIED', notice: 'DETOUR',
+        stops: { create: [{ arsId: '01001', stationName: '[테스트] 시청앞', routes: '140,402' }] } },
+    })
+    await prisma.trafficControl.create({
+      data: { ...base, accId: `e2e-${runId}`, segmentNo: 2, grade: 'CONFIRMED', notice: 'DETOUR', clearedAt: new Date(),
+        stops: { create: [{ arsId: '01001', stationName: '[테스트] 시청앞', routes: '140,402' }] } },
+    })
+  }
+
   afterAll(async () => {
+    await prisma.trafficControl.deleteMany({ where: { accId: `e2e-${runId}` } })
     const ids = Object.values(userIds)
     await prisma.helpRequest.deleteMany({
       where: { OR: [{ requesterId: { in: ids } }, { helperId: { in: ids } }] },
@@ -312,6 +339,38 @@ describe('웹앱 ↔ 백엔드 연동 (e2e)', () => {
     it('위치가 숫자가 아니면 400', async () => {
       const res = await as('requester').get('/api/route/plans?fromLat=a&fromLng=1&toLat=1&toLng=1')
       expect(res.status).toBe(400)
+    })
+  })
+
+  describe('길찾기 × 통제 (AX 분석 결과 연결)', () => {
+    it('진행 중인 전면통제 정류장을 지나는 경로는 우회 추천으로 뒤로, 영향 없는 경로가 먼저', async () => {
+      const res = await as('requester').get(
+        `/api/route/plans?fromLat=37.5663&fromLng=126.9779&toLat=37.5796&toLng=126.999&toName=${encodeURIComponent('[테스트] 서울대학교병원')}`,
+      )
+      expect(res.status).toBe(200)
+      expect(res.body.plans.map((p: any) => p.control.level)).toEqual(['NORMAL', 'DETOUR'])
+      const detour = res.body.plans[1]
+      expect(detour.transferCount).toBe(1)
+      expect(detour.control.hits).toEqual([
+        expect.objectContaining({ arsId: '01003', role: 'ALIGHT', busNos: ['402'], notice: 'DETOUR', grade: 'CONFIRMED', originalText: controlText }),
+      ])
+      // 버스 구간마다 지나는 정류장 번호가 이름과 같은 순서로 온다
+      res.body.plans.flatMap((p: any) => p.legs).filter((l: any) => l.type === 'BUS')
+        .forEach((l: any) => expect(l.stopArsIds).toHaveLength(l.stops.length))
+    })
+
+    it('미특정·해제된 통제는 길찾기에 영향을 주지 않는다 (시청앞은 두 경로 모두 타는 곳)', async () => {
+      const res = await as('requester').get('/api/route/plans?fromLat=37.5663&fromLng=126.9779&toLat=37.5796&toLng=126.999')
+      const hitsAt01001 = res.body.plans.flatMap((p: any) => p.control.hits).filter((h: any) => h.arsId === '01001')
+      expect(hitsAt01001).toEqual([])
+    })
+
+    it('GET /api/traffic/active → 진행 중인 확정·추정 통제만 (미특정·해제 제외)', async () => {
+      const res = await as('requester').get('/api/traffic/active')
+      expect(res.status).toBe(200)
+      const mine = res.body.controls.filter((c: any) => c.originalText === controlText)
+      expect(mine).toHaveLength(1)
+      expect(mine[0]).toMatchObject({ grade: 'CONFIRMED', notice: 'DETOUR', stops: [{ arsId: '01003', boundary: false }] })
     })
   })
 

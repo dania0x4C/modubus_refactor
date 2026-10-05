@@ -10,6 +10,7 @@ import { LocationSearchApiModule } from './api/location-search-api/location-sear
 import { OdsayApiModule } from './api/odsay-api/odsay-api.module'
 import { HelpRequestModule } from './help-request/help-request.module'
 import { RouteModule } from './route/route.module'
+import { TrafficModule } from './traffic/traffic.module'
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { RouteModule } from './route/route.module'
     OdsayApiModule,
     HelpRequestModule,
     RouteModule,
+    TrafficModule,
   ],
   controllers: [AppController],
   providers: [AppService],

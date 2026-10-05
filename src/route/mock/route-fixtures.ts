@@ -38,6 +38,7 @@ export function mockRoutePlans(destinationName: string): RoutePlan[] {
           stationCount: 9,
           minutes: 21,
           stops: ['[테스트] 시청앞', '[테스트] 남대문', '[테스트] 한남대교', '[테스트] 신사역', '[테스트] 강남역'],
+          stopArsIds: ['01001', null, null, null, '02001'],
         },
         { type: 'WALK', minutes: 5, distanceMeters: 340 },
       ],
@@ -61,6 +62,7 @@ export function mockRoutePlans(destinationName: string): RoutePlan[] {
           stationCount: 2,
           minutes: 6,
           stops: ['[테스트] 시청앞', '[테스트] 서울광장', '[테스트] 광화문'],
+          stopArsIds: ['01001', null, '01003'],
         },
         { type: 'WALK', minutes: 2, distanceMeters: 90 },
         {
@@ -75,6 +77,7 @@ export function mockRoutePlans(destinationName: string): RoutePlan[] {
           stationCount: 7,
           minutes: 22,
           stops: ['[테스트] 신촌오거리', '[테스트] 서대문', '[테스트] 이대입구', destinationName],
+          stopArsIds: ['03001', null, null, null],
         },
         { type: 'WALK', minutes: 2, distanceMeters: 150 },
       ],
