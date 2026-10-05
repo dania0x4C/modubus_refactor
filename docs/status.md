@@ -57,7 +57,7 @@ DATABASE_URL=mysql://root:rootpw@127.0.0.1:3306/db node dist/src/main.js
 | 정류장·도착·정류장 검색 | 서울 버스 `ws.bus.go.kr` | `BUS_API_KEY` | ✅ 실데이터 확인 (2026-10-05) |
 | 목적지 검색 | 카카오 로컬 키워드 | `KAKAO_REST_API_KEY` | ✅ 실데이터 확인 |
 | 버스 경로 | ODsay `searchPubTransPathT`(버스만) | `ODSAY_KEY` | ✅ 새 키로 실데이터 확인 (Basic, 일 30건 한도 → 자동 테스트는 `ROUTE_API_MOCK`) |
-| 우회·통제(AX) | 서울 열린데이터광장 돌발정보 | (미설정) | 키 발급 예정 |
+| 우회·통제(AX) | 서울 열린데이터광장 돌발정보 (`AccInfo`) | `SEOUL_OPEN_API_KEY` | ✅ 실데이터 확인 (2026-10-05 기준 진행 중 33건: 공사 A04 20, 행사 A10 8, A11 3, 사고 A01 2) — AX 단계에서 사용 |
 
 외부 호출은 모두 TTL 캐시 + in-flight 공유 + 헤더 검증 + `/metrics` 계측을 따른다(introduce.md 7장 방식). 실제 키로는 아직 검증하지 못했다.
 
