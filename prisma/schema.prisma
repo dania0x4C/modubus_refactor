@@ -152,3 +152,57 @@ model HelpMessage {
 
   @@index([helpRequestId])
 }
+
+/// 통제 구간 등급 (AX 분석이 자동 검증으로 매긴다)
+enum ControlGrade {
+  CONFIRMED /// 확정: 모든 자동 검사 통과
+  ESTIMATED /// 추정: 위치는 정했지만 근거가 약함
+  UNSPECIFIED /// 미특정: 위치를 못 정함, 사용자에게 보이지 않음 (검수용으로만 저장)
+}
+
+/// 통제가 길찾기에 주는 안내 종류
+enum ControlNotice {
+  DETOUR /// 우회 추천: 전면통제, 그 정류장은 쓸 수 없음
+  WARNING /// 경고만: 차로 통제·지점형·경계 정류장, 버스는 다닐 수 있음
+}
+
+/// 서울 돌발정보 한 건의 통제 구간. ax/ 분석 배치가 쓰고, 서버는 길찾기 때 읽기만 한다.
+/// 같은 통제가 여러 번 분석되면 같은 행을 갱신하고 처음·마지막으로 본 시각을 남긴다.
+model TrafficControl {
+  id           Int                  @id @default(autoincrement())
+  accId        String               @map("acc_id") @db.VarChar(20) /// 서울 돌발정보 ID
+  segmentNo    Int                  @map("segment_no") /// 한 원문 안에서 몇 번째 구간인지
+  road         String /// 통제 도로 (원문 그대로)
+  startName    String?              @map("start_name")
+  endName      String?              @map("end_name")
+  pointName    String?              @map("point_name") /// 구간이 아니라 지점 하나인 통제
+  direction    String               @db.VarChar(10) /// 양방향 / 한방향 / 불명
+  closure      String               @db.VarChar(10) /// 전면 / 차로 / 불명
+  grade        ControlGrade
+  notice       ControlNotice
+  reason       String?              @db.Text /// 등급 근거 (확정이 아닌 이유)
+  originalText String               @map("original_text") @db.Text /// 통제 원문 (사용자에게 그대로 보여 준다)
+  startsAt     DateTime             @map("starts_at")
+  endsAt       DateTime             @map("ends_at")
+  firstSeenAt  DateTime             @map("first_seen_at")
+  lastSeenAt   DateTime             @map("last_seen_at")
+  clearedAt    DateTime?            @map("cleared_at") /// 돌발정보 목록에서 사라진 시각 (예정보다 일찍 풀린 통제)
+  stops        TrafficControlStop[]
+
+  @@unique([accId, segmentNo])
+  @@index([endsAt])
+}
+
+/// 통제 구간 위(또는 경계)의 정류장
+model TrafficControlStop {
+  id          Int            @id @default(autoincrement())
+  control     TrafficControl @relation(fields: [controlId], references: [id], onDelete: Cascade)
+  controlId   Int            @map("control_id")
+  arsId       String         @map("ars_id") @db.VarChar(10) /// 서울 정류장 번호
+  stationName String         @map("station_name")
+  boundary    Boolean        @default(false) /// 구간 끝 밖 경계 정류장 (추정, 경고만)
+  routes      String         @db.Text /// 이 정류장을 지나는 노선 번호 (쉼표)
+
+  @@index([arsId])
+  @@index([controlId])
+}
