@@ -44,7 +44,7 @@ docker compose up -d modubus-database
 DATABASE_URL=mysql://root:rootpw@127.0.0.1:3306/db npx prisma migrate deploy
 cd ../ModubusWeb && npm install && npm run build          # 웹앱 빌드 → 백엔드가 서빙
 cd ../ModubusBackend && npx nest build
-DATABASE_URL=mysql://root:rootpw@127.0.0.1:3306/db node dist/src/main.js
+DATABASE_URL=mysql://root:rootpw@127.0.0.1:3306/db node dist/main.js
 # http://localhost:3000  (두 사용자 테스트: 일반 창 + 시크릿 창)
 ```
 - 테스트 모드는 API별로 켠다: `BUS_API_MOCK`(서울 버스), `PLACE_API_MOCK`(카카오), `ROUTE_API_MOCK`(ODsay). 세 키 모두 실데이터 확인이 끝나 기본은 모두 끈다. ODsay는 일 30건이라 반복 테스트할 때만 `ROUTE_API_MOCK=true`.

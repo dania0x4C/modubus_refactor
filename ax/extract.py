@@ -40,8 +40,10 @@ SYSTEM = """서울시 도로 통제 원문을 구간 목록으로 정리한다.
 _client = None
 
 
-def load_examples():
-    return json.loads(EXAMPLES_FILE.read_text()) if EXAMPLES_FILE.exists() else []
+def load_examples(include_inactive=False):
+    """채택된 해석 예시. 재검증에서 꺼진 것(active=false)은 기본으로 빼고 읽는다"""
+    ex = json.loads(EXAMPLES_FILE.read_text()) if EXAMPLES_FILE.exists() else []
+    return ex if include_inactive else [e for e in ex if e.get('active', True)]
 
 
 def system_prompt(examples=None):
@@ -81,7 +83,7 @@ def ai_extract(text, raw=False, examples=None):
     if path.exists():
         c = json.loads(path.read_text())
         segs = [Segment(**s) for s in c['segments']]
-        return (segs if raw else postprocess(segs)), None
+        return (segs if raw else postprocess(segs, text)), None
     _count_today()
     _client = _client or anthropic.Anthropic(api_key=env('ANTHROPIC_API_KEY'))
     t = time.time()
@@ -91,7 +93,7 @@ def ai_extract(text, raw=False, examples=None):
     segs = res.parsed_output.segments
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({'segments': [s.model_dump() for s in segs], 'usage': usage, 'model': ANTHROPIC_MODEL}, ensure_ascii=False))
-    return (segs if raw else postprocess([s.model_copy() for s in segs])), usage
+    return (segs if raw else postprocess(segs, text)), usage
 
 
 def cached_usage(text):
@@ -99,12 +101,18 @@ def cached_usage(text):
     return json.loads(p.read_text())['usage'] if p.exists() else None
 
 
-def postprocess(segs):
-    """AI가 자주 틀린 형태를 코드로 보정 (실험: 지점형 통제에서 지점을 비움)"""
+def postprocess(segs, text=''):
+    """AI가 자주 틀린 형태를 코드로 보정. 원문 기호로 정해지는 것은 AI 판단보다 코드가 우선한다.
+    - 지점형 통제에서 지점을 비움 (평가 8건)
+    - "시작 → 끝"만 있고 "양방향"이 없는데 양방향·불명으로 답함 (처음 보는 31건 중 7건)"""
     segs = [s.model_copy() for s in segs]
+    t = (text or '').replace('\r', ' ')
     for s in segs:
         if not s.start and not s.end and not s.point:
             s.point = s.road
+        if (s.direction != '한방향' and s.start and s.end and '양방향' not in t
+                and re.search(re.escape(s.start) + r'\s*(→|->)\s*' + re.escape(s.end), t)):
+            s.direction = '한방향'
     return segs
 
 

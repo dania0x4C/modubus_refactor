@@ -18,7 +18,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python analyze.py --observe    # 진행 중인 전면통제는 2단계(버스 위치로 실제 운행 확인)까지
 .venv/bin/python evaluate.py [--stops]   # 정답 데이터로 수치 측정. 직전 실행과 무엇이 달라졌는지 출력
 .venv/bin/python region_eval.py          # 시청·광화문 구역 노선 전체 정류장 매칭 평가
-.venv/bin/python improve.py [--from-eval] [--max 5]   # 개선 루프: 검수 목록 → AI 개선안 → 검증 → 평가 게이트 → 채택
+.venv/bin/python improve.py [--from-eval] [--max 5]   # 개선 루프: 검수 목록 → AI 개선안 → 검증 → 평가 게이트 → 허용 범위 → 채택
+.venv/bin/python improve.py --list | --approve <키> | --revalidate   # 승인 대기 목록 / 사람 승인 / 채택 규칙 재검증
+.venv/bin/python holdout_check.py out/report-*.json   # 처음 보는 통제의 원문 해석을 다른 모델 정리와 비교
 .venv/bin/python test_improve.py         # 개선 루프의 채택·거부 경로 시험 (실제 사전·예시 파일은 안 건드림)
 ```
 결과는 `out/report-*.json`, 평가 수치는 `eval/results.json`, `eval/region_results.json`.
@@ -36,6 +38,10 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 | `label_check.py` | 평가 정답을 다른 모델이 독립 작성해 비교 |
 | `region_method_check.py`, `compare_stop_methods.py` | 영향 정류장 판정 방법(단순 규칙 vs HMM) 비교 |
 | `apis.py` | 공식 API 호출 (캐시, 1초 간격, 오류면 중단, 호출 수 기록) |
+
+## 규칙이 못 풀면 Claude, 통과하면 규칙으로
+`analyze.py`는 규칙(지명 사전 → 노드 이름 → 카카오, 도로 이름 별칭)으로 못 푼 건만 그 자리에서 Claude에게 넘긴다(`--no-improve`로 끔, `--improve-max`로 건수 제한).
+자동 반영은 지명 사전·도로 이름 별칭만. 해석 예시, 확신 낮음, 하루 5건 초과는 승인 대기. 판정 기준과 코드는 AI가 바꾸지 않는다.
 
 ## 지키는 것
 - AI는 원문 정리만 한다. 좌표·경로·판정은 코드와 공식 데이터로 한다.

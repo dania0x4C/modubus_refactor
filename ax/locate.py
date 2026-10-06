@@ -16,13 +16,15 @@ from shapely.geometry import Point
 import apis
 from config import (CLUSTER_R, COORD_NEAR, KAKAO_RADIUS, NAME_SEARCH_RADIUS, POINT_R, SNAP_MAX, SNAP_SURE)
 from config import ROOT
-from network import tm_to_wgs, wgs_to_tm
+from network import EXPRESSWAY, tm_to_wgs, wgs_to_tm
 
 ALIASES_FILE = ROOT / 'eval' / 'aliases.json'  # 평가 게이트를 통과해 채택된 지명 사전 (improve.py가 관리)
 
 
-def load_aliases():
-    return json.loads(ALIASES_FILE.read_text()) if ALIASES_FILE.exists() else []
+def load_aliases(include_inactive=False):
+    """채택된 지명 사전·도로 이름 별칭. 재검증에서 꺼진 것(active=false)은 기본으로 빼고 읽는다"""
+    al = json.loads(ALIASES_FILE.read_text()) if ALIASES_FILE.exists() else []
+    return al if include_inactive else [a for a in al if a.get('active', True)]
 
 
 def core(s):
@@ -36,9 +38,10 @@ def find_endpoint(net, road, place, acc_pt, aliases=None):
     if not q:
         return None
     for a in (load_aliases() if aliases is None else aliases):
-        if a['road'] == road and core(a['place']) == q and a['node'] in net.nodes \
+        if a.get('type', 'place') == 'place' and a['road'] == road and core(a['place']) == q and a['node'] in net.nodes \
                 and math.dist(net.nodes[a['node']]['pt'], acc_pt) <= NAME_SEARCH_RADIUS:
-            return {'node': a['node'], 'name': net.nodes[a['node']]['name'], 'how': '지명 사전', 'sure': True}
+            # 이름이 안 맞는 AI 선택(sure=false)은 확정 근거로 쓰지 않는다 → 그 구간은 최대 '추정'
+            return {'node': a['node'], 'name': net.nodes[a['node']]['name'], 'how': '지명 사전', 'sure': a.get('sure', True)}
     # ① 노드 이름: 원문 도로에 붙은 노드 중 이름이 겹치고 통제 좌표 근처
     cands = []
     for n in net.road_nodes(road):
@@ -64,11 +67,40 @@ def find_endpoint(net, road, place, acc_pt, aliases=None):
     return None
 
 
+def resolve_road(net, road, aliases=None):
+    """원문 도로 이름 → 도로망 도로 이름. 그대로 있으면 그대로, 없으면 도로 이름 별칭 규칙(검증을 거쳐 채택된 것), 없으면 None"""
+    if road in net.road_links:
+        return road
+    for a in (load_aliases() if aliases is None else aliases):
+        if a.get('type') == 'road' and a['from'] == road and a['to'] in net.road_links:
+            return a['to']
+    return None
+
+
+def is_bus_free(net, road):
+    """도시고속도로·고속국도(등급 101·102)가 대부분인 도로: 시내버스 정류장이 없어 승객 안내와 무관"""
+    ranks = [net.links[i]['rank'] for i in net.road_links.get(road, ())]
+    return bool(ranks) and sum(r in EXPRESSWAY for r in ranks) >= 0.8 * len(ranks)
+
+
 def locate_segment(net, seg, acc_pt, aliases=None):
     """구간 하나 → 결과 dict (links: 통제 링크 id 목록)"""
     r = {'segment': seg.model_dump(), 'links': [], 'checks': {}, 'grade': '미특정', 'why': []}
-    if seg.point and not (seg.start and seg.end):
-        return _locate_point(net, seg, acc_pt, r)
+    road = resolve_road(net, seg.road, aliases)
+    if seg.point and not (seg.start and seg.end) and (road is None or not is_bus_free(net, road)):
+        # 지점형 통제는 공식 좌표로 위치를 잡으므로 도로 이름이 도로망에 없어도 된다 ('장소: 봉은교' — 다리 이름)
+        return _locate_point(net, seg.model_copy(update={'road': road or seg.road}), acc_pt, r)
+    if road is None:
+        r['why'].append(f'도로 이름을 도로망에서 못 찾음: {seg.road}')
+        r['road_unknown'] = True
+        return r
+    r['road'] = road
+    if is_bus_free(net, road):
+        # 위치를 정해도 영향 정류장이 없다. 검수 목록에도 올리지 않는다 (처음 보는 31건 중 미특정 14건이 여기)
+        r['bus_free'] = True
+        r['why'].append(f'도시고속도로({road}): 시내버스 정류장 없음')
+        return r
+    seg = seg.model_copy(update={'road': road})
     a = find_endpoint(net, seg.road, seg.start, acc_pt, aliases)
     b = find_endpoint(net, seg.road, seg.end, acc_pt, aliases)
     r['endpoints'] = [a, b]

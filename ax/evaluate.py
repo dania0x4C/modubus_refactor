@@ -75,7 +75,7 @@ def main(do_stops):
     for it in data:
         text = it['incident']['acc_info']
         raw, _ = ai_extract(text, raw=True)
-        ai_out[it['incident']['acc_id']] = postprocess(raw)
+        ai_out[it['incident']['acc_id']] = postprocess(raw, text)
         for k, pred in (('rule', rule_extract(text)), ('ai_raw', raw), ('ai', ai_out[it['incident']['acc_id']])):
             e1[k] += score_extraction([s.model_dump() for s in pred], it['answer_segments'])
     R['E1'] = {k: {**{NAMES[f]: pct(v[f], nseg) for f in FIELDS}, '구간 전체 정확': pct(v['all'], nseg),
@@ -128,6 +128,35 @@ def main(do_stops):
                   'stops': sorted(f"{st['arsId']} {st['name']}{'(경계)' if st['kind'] == '경계' else ''}" for st in s.get('stops', []))}
                   for inc, loc in located for s in loc['segments']}
     R['E4'] = {'영향 정류장 합계': stops_total, '구간별': per, '외부 호출(캐시 제외, 이번 실행)': sum(apis.calls.values()) - before}
+
+    # E10 처음 보는 통제 (평가 규칙을 만들 때 보지 않은 데이터, 사람 정답 없음 → Opus 참고 정리와 일치율)
+    hold_file = ROOT / 'eval' / 'holdout_incidents.json'
+    if hold_file.exists():
+        hold = json.load(open(hold_file))['items']
+        agree, nref, grades, how = Counter(), 0, Counter(), Counter()
+        for it in hold:
+            inc = it['incident']
+            segs = ai_extract(inc['acc_info'])[0]
+            ref = it.get('reference_segments') or []
+            sc = score_extraction([x.model_dump() for x in segs], ref)
+            for f in FIELDS:
+                agree[f] += sc[f]
+            nref += len(ref)
+            loc = locate_incident(net, inc, segs)
+            for sg in loc['segments']:
+                g = '버스 무관' if sg.get('bus_free') else sg['grade']
+                grades[g] += 1
+                for e in sg.get('endpoints') or []:
+                    how[e['how'] if e else '못 찾음'] += 1
+                key = f"H{inc['acc_id']}|{sg['segment']['road']}|{sg['segment']['start']}"
+                st = affected_stops(net, sg['links'], sg.get('loose_points', ())) if sg['grade'] != '미특정' else []
+                R['state'][key] = {'grade': g, 'stops': sorted(f"{x['arsId']} {x['name']}{'(경계)' if x['kind'] == '경계' else ''}" for x in st)}
+        n = sum(grades.values())
+        usable = grades['확정'] + grades['추정']
+        R['E10'] = {'통제': len(hold), '구간': n, '등급': dict(grades),
+                    '사용 가능(확정+추정)': pct(usable, n), '도시고속도로(버스 무관) 제외 사용 가능': pct(usable, n - grades['버스 무관']),
+                    'Opus 참고 정리와 일치': {NAMES[f]: pct(agree[f], nref) for f in FIELDS},
+                    '끝 지명 찾은 방법': dict(how)}
 
     # E5 비용·시간 (AI 호출 기록)
     us = [u for u in (cached_usage(it['incident']['acc_info']) for it in data) if u]
@@ -183,7 +212,7 @@ def main(do_stops):
 def print_diff(old, new):
     """규칙을 바꿨을 때 전체에서 무엇이 새로 생기고 빠졌는지 (한 곳만 보고 고치지 않기 위해)"""
     lines = []
-    for k in ('E1', 'E2', 'E3', 'E6'):
+    for k in ('E1', 'E2', 'E3', 'E6', 'E10'):
         if k in old and k in new and old[k] != new[k]:
             lines.append(f'  {k} 바뀜: {json.dumps(old[k], ensure_ascii=False)} → {json.dumps(new[k], ensure_ascii=False)}')
     a, b = old.get('state', {}), new.get('state', {})
