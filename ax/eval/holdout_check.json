@@ -1,0 +1,833 @@
+{
+ "summary": {
+  "통제": 31,
+  "구간(Opus 기준)": 31,
+  "구간 개수 일치(건)": "31/31",
+  "필드 일치": {
+   "도로": "31/31",
+   "시작": "31/31",
+   "끝": "31/31",
+   "지점": "31/31",
+   "방향": "24/31",
+   "전면/차로": "30/31"
+  },
+  "다른 필드": [
+   "[1103214] 방향: Opus '한방향' / Haiku '양방향' | ' 동일로 (동일로지하차도 → 장안중학교) 2차로 시설물보수'",
+   "[1103216] 방향: Opus '한방향' / Haiku '불명' | ' 녹사평대로 (용산구청 → 녹사평역) 4차로 시설물보수'",
+   "[1103220] 방향: Opus '한방향' / Haiku '불명' | ' 동남로 (E-마트 → 한영중고교앞) 3차로  시설물보수'",
+   "[1103222] 방향: Opus '한방향' / Haiku '양방향' | ' 강남대로 (뱅뱅사거리 → 양재역) 6차로 시설물보수'",
+   "[1103224] 방향: Opus '한방향' / Haiku '양방향' | ' 언주로 (도산공원 → 서울세관) 5차로 시설물보수'",
+   "[1103230] 방향: Opus '한방향' / Haiku '양방향' | ' 수색로 (수색역 → 수색교) 3차로 시설물보수'",
+   "[1103244] 방향: Opus '한방향' / Haiku '양방향' | '[기타] 내부순환로 성수JC 방향 정릉터널 입구→정릉터널 출구 구간 안전점검'",
+   "[1103244] 전면/차로: Opus '불명' / Haiku '전면' | '[기타] 내부순환로 성수JC 방향 정릉터널 입구→정릉터널 출구 구간 안전점검'"
+  ]
+ },
+ "items": [
+  {
+   "acc_id": "1102520",
+   "text": "[통제] 덕수궁길 차 없는 거리(대한문~원형 분수대, 양방향) \r- 평일 11:00~14:00\r- 토요일·공휴일 10:00~18:00\r- 일요일 12:00~18:00",
+   "opus": [
+    {
+     "road": "덕수궁길",
+     "start": "대한문",
+     "end": "원형 분수대",
+     "point": null,
+     "direction": "양방향",
+     "closure": "전면",
+     "time_text": "평일 11:00~14:00- 토요일·공휴일 10:00~18:00- 일요일 12:00~18:00"
+    }
+   ],
+   "haiku": [
+    {
+     "road": "덕수궁길",
+     "start": "대한문",
+     "end": "원형 분수대",
+     "point": null,
+     "direction": "양방향",
+     "closure": "전면",
+     "time_text": "평일 11:00~14:00, 토요일·공휴일 10:00~18:00, 일요일 12:00~18:00"
+    }
+   ]
+  },
+  {
+   "acc_id": "1103182",
+   "text": "[기타] 내부순환로 성산 방향 정릉램프→국민대램프 구간 노면요철",
+   "opus": [
+    {
+     "road": "내부순환로",
+     "start": "정릉램프",
+     "end": "국민대램프",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "내부순환로",
+     "start": "정릉램프",
+     "end": "국민대램프",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103183",
+   "text": " 한천로 (배봉초교 → 촬영소사거리) 3차로 시설물보수",
+   "opus": [
+    {
+     "road": "한천로",
+     "start": "배봉초교",
+     "end": "촬영소사거리",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "한천로",
+     "start": "배봉초교",
+     "end": "촬영소사거리",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103199",
+   "text": " 도봉로 (수유역 → 대한병원) 4차로 시설물보수",
+   "opus": [
+    {
+     "road": "도봉로",
+     "start": "수유역",
+     "end": "대한병원",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "도봉로",
+     "start": "수유역",
+     "end": "대한병원",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103200",
+   "text": "[공사] 동부간선로 의정부 방향 월계1교→녹천교 구간 시설물보수",
+   "opus": [
+    {
+     "road": "동부간선로",
+     "start": "월계1교",
+     "end": "녹천교",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "동부간선로",
+     "start": "월계1교",
+     "end": "녹천교",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103208",
+   "text": " 강변북로 일산방향 (노을공원 → 가양대교북단) 5차로 시설물보수",
+   "opus": [
+    {
+     "road": "강변북로",
+     "start": "노을공원",
+     "end": "가양대교북단",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "강변북로",
+     "start": "노을공원",
+     "end": "가양대교북단",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103212",
+   "text": " 동일로 (상봉2동주민센터 → 동일로지하차도) 2차로 시설물보수",
+   "opus": [
+    {
+     "road": "동일로",
+     "start": "상봉2동주민센터",
+     "end": "동일로지하차도",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "동일로",
+     "start": "상봉2동주민센터",
+     "end": "동일로지하차도",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": "2차로 시설물보수"
+    }
+   ]
+  },
+  {
+   "acc_id": "1103214",
+   "text": " 동일로 (동일로지하차도 → 장안중학교) 2차로 시설물보수",
+   "opus": [
+    {
+     "road": "동일로",
+     "start": "동일로지하차도",
+     "end": "장안중학교",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "동일로",
+     "start": "동일로지하차도",
+     "end": "장안중학교",
+     "point": null,
+     "direction": "양방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103216",
+   "text": " 녹사평대로 (용산구청 → 녹사평역) 4차로 시설물보수",
+   "opus": [
+    {
+     "road": "녹사평대로",
+     "start": "용산구청",
+     "end": "녹사평역",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "녹사평대로",
+     "start": "용산구청",
+     "end": "녹사평역",
+     "point": null,
+     "direction": "불명",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103217",
+   "text": " 용마산로 (중곡사거리 → 아차산역삼거리) 3차로 시설물보수",
+   "opus": [
+    {
+     "road": "용마산로",
+     "start": "중곡사거리",
+     "end": "아차산역삼거리",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "용마산로",
+     "start": "중곡사거리",
+     "end": "아차산역삼거리",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103220",
+   "text": " 동남로 (E-마트 → 한영중고교앞) 3차로  시설물보수",
+   "opus": [
+    {
+     "road": "동남로",
+     "start": "E-마트",
+     "end": "한영중고교앞",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "동남로",
+     "start": "E-마트",
+     "end": "한영중고교앞",
+     "point": null,
+     "direction": "불명",
+     "closure": "차로",
+     "time_text": "시설물보수"
+    }
+   ]
+  },
+  {
+   "acc_id": "1103221",
+   "text": " 강남순환로 성산방향 (선암영업소 → 서초터널중간부) 3차로 시설물보수",
+   "opus": [
+    {
+     "road": "강남순환로",
+     "start": "선암영업소",
+     "end": "서초터널중간부",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "강남순환로",
+     "start": "선암영업소",
+     "end": "서초터널중간부",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103222",
+   "text": " 강남대로 (뱅뱅사거리 → 양재역) 6차로 시설물보수",
+   "opus": [
+    {
+     "road": "강남대로",
+     "start": "뱅뱅사거리",
+     "end": "양재역",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "강남대로",
+     "start": "뱅뱅사거리",
+     "end": "양재역",
+     "point": null,
+     "direction": "양방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103224",
+   "text": " 언주로 (도산공원 → 서울세관) 5차로 시설물보수",
+   "opus": [
+    {
+     "road": "언주로",
+     "start": "도산공원",
+     "end": "서울세관",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "언주로",
+     "start": "도산공원",
+     "end": "서울세관",
+     "point": null,
+     "direction": "양방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103226",
+   "text": " 영동대로 (영동대교남단교차로 → 경기고교앞) 5차로 시설물보수",
+   "opus": [
+    {
+     "road": "영동대로",
+     "start": "영동대교남단교차로",
+     "end": "경기고교앞",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "영동대로",
+     "start": "영동대교남단교차로",
+     "end": "경기고교앞",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103227",
+   "text": "[공사] 동부간선로 성수JC 방향 노원교→도봉T입구 구간 시설물보수",
+   "opus": [
+    {
+     "road": "동부간선로",
+     "start": "노원교",
+     "end": "도봉T입구",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "동부간선로",
+     "start": "노원교",
+     "end": "도봉T입구",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103228",
+   "text": " 새문안로 (서대문역 → 정동사거리) 4차로 시설물보수",
+   "opus": [
+    {
+     "road": "새문안로",
+     "start": "서대문역",
+     "end": "정동사거리",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "새문안로",
+     "start": "서대문역",
+     "end": "정동사거리",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103230",
+   "text": " 수색로 (수색역 → 수색교) 3차로 시설물보수",
+   "opus": [
+    {
+     "road": "수색로",
+     "start": "수색역",
+     "end": "수색교",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "수색로",
+     "start": "수색역",
+     "end": "수색교",
+     "point": null,
+     "direction": "양방향",
+     "closure": "차로",
+     "time_text": "3차로 시설물보수"
+    }
+   ]
+  },
+  {
+   "acc_id": "1103233",
+   "text": " 월드컵로 (합정역 → 성산초교앞) 4차로 시설물보수",
+   "opus": [
+    {
+     "road": "월드컵로",
+     "start": "합정역",
+     "end": "성산초교앞",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "월드컵로",
+     "start": "합정역",
+     "end": "성산초교앞",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103234",
+   "text": " 올림픽대로 하남 방향 (동작대교남단 → 반포대교남단) 4차로 시설물보수",
+   "opus": [
+    {
+     "road": "올림픽대로",
+     "start": "동작대교남단",
+     "end": "반포대교남단",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "올림픽대로",
+     "start": "동작대교남단",
+     "end": "반포대교남단",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103235",
+   "text": "성수JC연결로 (영동대교 → 동부간선도로) 진입로 2차로 시설물보수",
+   "opus": [
+    {
+     "road": "성수JC연결로",
+     "start": "영동대교",
+     "end": "동부간선도로",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "성수JC연결로",
+     "start": "영동대교",
+     "end": "동부간선도로",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103237",
+   "text": " 동부간선도로 성수방향 (장안교 → 군자교) 3차로 시설물보수",
+   "opus": [
+    {
+     "road": "동부간선도로",
+     "start": "장안교",
+     "end": "군자교",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "동부간선도로",
+     "start": "장안교",
+     "end": "군자교",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": "시설물보수"
+    }
+   ]
+  },
+  {
+   "acc_id": "1103238",
+   "text": " 내부순환로 성수방향 (홍은램프진입(내부순환로) → 홍지문터널북측) 1차로 시설물보수",
+   "opus": [
+    {
+     "road": "내부순환로",
+     "start": "홍은램프진입(내부순환로)",
+     "end": "홍지문터널북측",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "내부순환로",
+     "start": "홍은램프진입(내부순환로)",
+     "end": "홍지문터널북측",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103239",
+   "text": " 올림픽대로 김포방향 (한강대교남단 →한강철교남단) 5차로 추돌사고",
+   "opus": [
+    {
+     "road": "올림픽대로",
+     "start": "한강대교남단",
+     "end": "한강철교남단",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "올림픽대로",
+     "start": "한강대교남단",
+     "end": "한강철교남단",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103240",
+   "text": "[고장] 동부간선로 성수JC 방향 월릉JC→중랑교 구간 고장차량 ",
+   "opus": [
+    {
+     "road": "동부간선로",
+     "start": "월릉JC",
+     "end": "중랑교",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "동부간선로",
+     "start": "월릉JC",
+     "end": "중랑교",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103241",
+   "text": "[고장] 강남순환로 성산 방향 관악터널 중간부→관악터널 출구부 구간 고장차량  ",
+   "opus": [
+    {
+     "road": "강남순환로",
+     "start": "관악터널 중간부",
+     "end": "관악터널 출구부",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "강남순환로",
+     "start": "관악터널 중간부",
+     "end": "관악터널 출구부",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103242",
+   "text": " 강변북로 구리방향(노을공원 → 월드컵대교북단) 5차로 시설물보수",
+   "opus": [
+    {
+     "road": "강변북로",
+     "start": "노을공원",
+     "end": "월드컵대교북단",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "강변북로",
+     "start": "노을공원",
+     "end": "월드컵대교북단",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103243",
+   "text": "[사고] 올림픽대로 김포 방향 한남대교남단→반포대교남단 구간 추돌사고",
+   "opus": [
+    {
+     "road": "올림픽대로",
+     "start": "한남대교남단",
+     "end": "반포대교남단",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "올림픽대로",
+     "start": "한남대교남단",
+     "end": "반포대교남단",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103244",
+   "text": "[기타] 내부순환로 성수JC 방향 정릉터널 입구→정릉터널 출구 구간 안전점검",
+   "opus": [
+    {
+     "road": "내부순환로",
+     "start": "정릉터널 입구",
+     "end": "정릉터널 출구",
+     "point": null,
+     "direction": "한방향",
+     "closure": "불명",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "내부순환로",
+     "start": "정릉터널 입구",
+     "end": "정릉터널 출구",
+     "point": null,
+     "direction": "양방향",
+     "closure": "전면",
+     "time_text": null
+    }
+   ]
+  },
+  {
+   "acc_id": "1103245",
+   "text": " 강변북로 구리 방향 (월드컵대교북단 → 성산대교북단) 5차로 시설물보수",
+   "opus": [
+    {
+     "road": "강변북로",
+     "start": "월드컵대교북단",
+     "end": "성산대교북단",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "강변북로",
+     "start": "월드컵대교북단",
+     "end": "성산대교북단",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": "5차로 시설물보수"
+    }
+   ]
+  },
+  {
+   "acc_id": "1103246",
+   "text": " 동일로 (장안중학교 → 동일로지하차도) 2차로 시설물보수",
+   "opus": [
+    {
+     "road": "동일로",
+     "start": "장안중학교",
+     "end": "동일로지하차도",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ],
+   "haiku": [
+    {
+     "road": "동일로",
+     "start": "장안중학교",
+     "end": "동일로지하차도",
+     "point": null,
+     "direction": "한방향",
+     "closure": "차로",
+     "time_text": null
+    }
+   ]
+  }
+ ]
+}

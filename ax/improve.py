@@ -11,6 +11,7 @@
   python improve.py                  # 검수 목록(analyze.py가 쌓음)의 대기 건 처리
   python improve.py --from-eval      # 정답 데이터에서 실패를 찾아 검수 목록에 넣고 처리
   python improve.py --max 3          # 이번 실행에서 처리할 최대 건수 (AI 호출 비용 제한)
+  python improve.py --only 1102520   # 특정 통제만
 """
 import argparse
 import datetime
@@ -200,7 +201,7 @@ def gate(before, after):
 
 
 # ---------- 실행 ----------
-def main(from_eval, limit):
+def main(from_eval, limit, only=None):
     net = Network()
     q = load_queue()
     if from_eval:
@@ -212,7 +213,7 @@ def main(from_eval, limit):
                 key = f"{inc['acc_id']}|{f['road']}|{f['place']}|{f['kind']}"
                 q.setdefault(key, {**f, 'acc_id': inc['acc_id'], 'incident': inc, 'status': '대기'})
         save_queue(q)
-    pending = [k for k, v in q.items() if v['status'] == '대기'][:limit]
+    pending = [k for k, v in q.items() if v['status'] == '대기' and (not only or only in k)][:limit]
     print(f'검수 목록 {len(q)}건, 이번에 처리 {len(pending)}건')
     client = anthropic.Anthropic(api_key=env('ANTHROPIC_API_KEY'))
     log = json.loads(LOG.read_text()) if LOG.exists() else []
@@ -248,5 +249,6 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--from-eval', action='store_true')
     ap.add_argument('--max', type=int, default=5)
+    ap.add_argument('--only', help='검수 목록 키에 이 글자가 든 건만 (예: 통제 ID)')
     a = ap.parse_args()
-    main(a.from_eval, a.max)
+    main(a.from_eval, a.max, a.only)
