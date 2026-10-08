@@ -150,4 +150,10 @@ if __name__ == '__main__':
             print('규칙 추가 후 다시 분석:', save(rep), '| 남은 실패', rep['queued'])
     if (not a.file and not a.no_store) or a.store:
         from store import save_report
-        print('DB 저장:', save_report(rep, live=not a.file, url=a.db_url), '구간')
+        import pymysql
+        try:
+            print('DB 저장:', save_report(rep, live=not a.file, url=a.db_url), '구간')
+        except pymysql.err.OperationalError as e:
+            # 분석 결과는 위 보고서 파일에 이미 있다. DB가 꺼져 있으면 저장만 건너뛴다
+            print(f'DB 저장 실패: DB에 연결할 수 없습니다 ({e.args[0]}). Docker(DB)를 켜고 다시 실행하거나, DB 없이 돌리려면 --no-store를 붙이세요.'
+                  ' 분석 결과는 보고서 파일에 저장돼 있습니다.')
