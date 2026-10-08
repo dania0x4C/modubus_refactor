@@ -7,7 +7,11 @@
         HMM 결과가 없을 때만 rule로 대신한다.
 판정: 통제 링크에서 25m 안이고, 붙은 링크가 통제 링크일 것
   → 교차로에서 만나는 다른 도로의 정류장, 한방향 통제일 때 길 건너편 정류장을 걸러낸다.
+노선: 구간 위 정류장은 그 정류장에 서는 노선 모두 (정류장 링크가 통제 링크라 반드시 지난다. 10/6 측정 234쌍 모두 지남).
+      경계 정류장은 앞뒤 정류장 사이 노선 경로(HMM 링크 + 도로망 최단 경로)가 통제 링크를 지나는 노선만
+      (10/6 측정: 경계 9쌍 중 8쌍은 통제 구간을 지나지 않는데도 경고가 붙었음).
 """
+import heapq
 import math
 
 from shapely.geometry import Point
@@ -56,6 +60,59 @@ def hmm_stop_link(net, ars):
     return link, sum(votes.values())
 
 
+def _bus_out(net):
+    if not hasattr(net, '_bus_out'):
+        g = {}
+        for i, l in net.links.items():
+            if l['rank'] not in ('101', '102'):
+                g.setdefault(l['f'], []).append(i)
+        net._bus_out = g
+    return net._bus_out
+
+
+def _path_links(net, la, lb, limit=3000):
+    """링크 la 끝 → 링크 lb 시작 최단 경로의 링크 목록 (la, lb 포함). 못 찾으면 None"""
+    if la == lb:
+        return [la]
+    out, src, dst = _bus_out(net), net.links[la]['t'], net.links[lb]['f']
+    dist, prev, q = {src: 0.0}, {}, [(0.0, src)]
+    while q:
+        d, u = heapq.heappop(q)
+        if u == dst:
+            p = []
+            while u in prev:
+                u, i = prev[u]
+                p.append(i)
+            return [la] + p[::-1] + [lb]
+        if d > dist[u] or d > limit:
+            continue
+        for i in out.get(u, ()):
+            v, w = net.links[i]['t'], d + net.links[i]['len']
+            if w < dist.get(v, 1e18):
+                dist[v], prev[v] = w, (u, i)
+                heapq.heappush(q, (w, v))
+    return None
+
+
+def route_passes(net, rid, ars, closed):
+    """노선 rid가 정류장 ars 앞뒤 구간에서 통제 링크를 지나는가. HMM 결과가 없어 모르면 None"""
+    if rid not in _route_match:
+        return None
+    seq, m = _route_match[rid]
+    known = False
+    for i, st in enumerate(seq):
+        if st['arsId'] != ars:
+            continue
+        for a, b in ((i - 1, i), (i, i + 1)):
+            if a in m and b in m:
+                p = _path_links(net, m[a], m[b])
+                if p is not None:
+                    known = True
+                    if closed & set(p):
+                        return True
+    return False if known else None
+
+
 def affected_stops(net, link_ids, loose_points=(), method='hmm'):
     """loose_points: 위치가 덜 정확한 끝점(카카오로 찾은 넓은 장소) 좌표. 경계 정류장은 이 근처에서만 잡는다."""
     closed = set(link_ids)
@@ -92,5 +149,10 @@ def affected_stops(net, link_ids, loose_points=(), method='hmm'):
         stops.append({'arsId': ars, 'stationId': s['stationId'], 'name': s['stationNm'], 'pt': pt,
                       'dist_m': round(d, 1), 'kind': kind, 'link': link, 'link_by': how})
     for st in stops:
-        st['routes'] = [{'no': r['busRouteNm'], 'id': r['busRouteId']} for r in apis.routes_by_station(st['arsId'])]
-    return stops
+        routes = [{'no': r['busRouteNm'], 'id': r['busRouteId']} for r in apis.routes_by_station(st['arsId'])]
+        if st['kind'] == '경계' and method == 'hmm':
+            # 모르는 노선(None)은 남긴다: 경로를 확인 못 했다고 안내를 빼지 않는다
+            st['routes_excluded'] = [r['no'] for r in routes if route_passes(net, r['id'], st['arsId'], closed) is False]
+            routes = [r for r in routes if r['no'] not in st['routes_excluded']]
+        st['routes'] = routes
+    return [st for st in stops if st['routes'] or st['kind'] == '구간 위']

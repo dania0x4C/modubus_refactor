@@ -15,31 +15,61 @@ import json
 import apis
 import observe
 from config import OUT
-from extract import ai_extract
+from extract import ai_extract, crosscheck
 from locate import locate_incident
+from network import acc_to_tm
+from review import ai_review, ai_schedule, apply_crosscheck
 from network import Network
 from stops import affected_stops
 
 
-def run(incidents, do_observe=False, snapshots=3, interval=120, log=print):
+def notice_of(s):
+    """승객 안내 등급. 기본은 통제 종류(전면이면 우회 추천), 2단계 운행 판정이 있으면 노선별로 그 결과가 우선한다.
+    노선별 결과: {노선 번호: '우회 추천'|'경고만'} — 버스가 통제 구간을 그대로 지나갔으면(통과) 경고만, 벗어났으면(우회) 우회 추천"""
+    base = '우회 추천' if s['segment']['closure'] == '전면' and s.get('kind') != '지점' else '경고만'
+    per_route = {no: {'통과': '경고만', '통과(순번으로 확인)': '경고만', '우회': '우회 추천'}[v['verdict']]
+                 for no, v in (s.get('operation') or {}).items() if v['verdict'] in ('통과', '통과(순번으로 확인)', '우회')}
+    return base, per_route
+
+
+def run(incidents, do_observe=False, snapshots=3, interval=120, log=print, review=True):
     net = Network()
-    report = {'started': datetime.datetime.now().isoformat(timespec='seconds'), 'incidents': [], 'ai_tokens': {'input': 0, 'output': 0}}
+    report = {'started': datetime.datetime.now().isoformat(timespec='seconds'), 'incidents': [], 'ai_tokens': {'input': 0, 'output': 0},
+              'new_format_candidates': []}
+
+    def add_usage(u):
+        if u:
+            report['ai_tokens']['input'] += u['input']
+            report['ai_tokens']['output'] += u['output']
+
     for inc in incidents:
-        segs, usage = ai_extract(inc['acc_info'])
-        if usage:
-            report['ai_tokens']['input'] += usage['input']
-            report['ai_tokens']['output'] += usage['output']
+        text = inc['acc_info']
+        segs, usage = ai_extract(text)
+        add_usage(usage)
+        raw, _ = ai_extract(text, raw=True)  # 캐시: 보정 전 AI 답 (무엇을 코드가 고쳤는지 기록용)
+        cc = crosscheck(text, segs, raw)
         loc = locate_incident(net, inc, segs)
-        item = {'acc_id': inc['acc_id'], 'acc_type': inc.get('acc_type'), 'text': inc['acc_info'].strip(),
-                'active_now': observe.is_active(inc), 'incident': inc, **loc}
+        apply_crosscheck(loc, cc)
+        item = {'acc_id': inc['acc_id'], 'acc_type': inc.get('acc_type'), 'text': text.strip(),
+                'active_now': observe.is_active(inc), 'incident': inc, 'crosscheck': cc, **loc}
         for s in loc['segments']:
             if s['grade'] == '미특정':
                 continue
             s['stops'] = affected_stops(net, s['links'], s.get('loose_points', ()))
-            s['notice'] = '우회 추천' if s['segment']['closure'] == '전면' and s.get('kind') != '지점' else '경고만'
+            # 끝점 코드 검사는 항상, AI 대조는 review=True일 때만
+            s['review'] = ai_review(net, text, s, acc_to_tm(inc['grs80tm_x'], inc['grs80tm_y']), [x['segment'] for x in loc['segments']], use_ai=review)
+            add_usage(s['review'].pop('usage'))
+            sch = ai_schedule(text, s['segment']['time_text'])
+            add_usage(sch.pop('usage', None))
+            s['schedule'] = sch
             if do_observe and item['active_now'] and s['segment']['closure'] == '전면' and s['stops']:
-                rids = sorted({r['id'] for st in s['stops'] for r in st['routes']})
-                s['operation'] = observe.judge(net, s['links'], s['stops'], observe.take_snapshots(rids, snapshots, interval))
+                # 다가오는 차량을 따라가 노선별 판정 (전면통제만: 차로 통제는 버스가 원래 지나가고 안내도 바뀌지 않음)
+                s['operation'] = observe.track(net, s['links'], s['stops'])
+                s['operation_at'] = datetime.datetime.now().isoformat(timespec='seconds')
+            s['notice'], s['notice_by_route'] = notice_of(s)
+        # 처음 보는 형식 후보: 정형 틀에 안 맞고, 위치 검증도 약하게 끝난 통제 (쌓이면 형식별로 묶어 사람이 규칙·예시를 정한다)
+        if not cc['template'] and any(s['grade'] != '확정' and not s.get('bus_free') for s in loc['segments']):
+            report['new_format_candidates'].append({'acc_id': inc['acc_id'], 'acc_type': inc.get('acc_type'), 'text': text.strip()})
         report['incidents'].append(item)
         for s in loc['segments']:
             seg = s['segment']
@@ -48,7 +78,7 @@ def run(incidents, do_observe=False, snapshots=3, interval=120, log=print):
             log(f"[{inc['acc_id']}] {seg['road']} {where} | {seg['closure']} {seg['direction']} | {s['grade']} | 정류장: {stops}"
                 + (f" | 이유: {'; '.join(s['why'])}" if s['why'] else ''))
             for no, v in s.get('operation', {}).items():
-                log(f"    운행 확인 {no}번: {v['verdict']} (관측 {len(v['observations'])}건)")
+                log(f"    운행 확인 {no}번: {v['verdict']} (차량 {v.get('vehicle')}, 위치 {len(v.get('track', []))}회) {v.get('reason', '')}")
     report['api_calls'] = dict(apis.calls)
     report['pending'] = queue_failures(report)
     report['queued'] = len(report['pending'])
@@ -96,13 +126,17 @@ if __name__ == '__main__':
     ap.add_argument('--no-store', action='store_true')
     ap.add_argument('--store', action='store_true', help='--file 실행에서도 DB에 쓴다 (시험용)')
     ap.add_argument('--db-url')
+    ap.add_argument('--no-review', action='store_true', help='AI 검수자를 부르지 않는다')
     ap.add_argument('--no-improve', action='store_true', help='실패가 나와도 Claude 개선 루프를 부르지 않는다')
     ap.add_argument('--improve-max', type=int, default=5, help='한 번 분석에서 Claude에게 맡길 실패 최대 건수')
     a = ap.parse_args()
     incs = json.load(open(a.file)) if a.file else apis.fetch_incidents()
+    if not a.file:
+        from archive import archive
+        print('원문 보관: 새 통제', archive(incs), '건')
     if isinstance(incs, dict):  # eval/incidents.json 형식
         incs = [i['incident'] for i in incs['items']]
-    rep = run(incs, a.observe, a.snapshots, a.interval)
+    rep = run(incs, a.observe, a.snapshots, a.interval, review=not a.no_review)
     print('저장:', save(rep), '| 외부 호출', rep['api_calls'], '| AI 토큰', rep['ai_tokens'], '| 규칙으로 못 푼 건', rep['queued'])
     if rep['pending'] and not a.no_improve:
         # 규칙(지명 사전·도로 이름 별칭·노드 이름·카카오)으로 못 푼 건만 Claude에게 넘긴다.
@@ -111,7 +145,7 @@ if __name__ == '__main__':
         res = improve(False, a.improve_max, keys=set(rep['pending']))
         print('Claude 개선 루프:', res)
         if res['채택']:
-            rep = run(incs, False, a.snapshots, a.interval, log=lambda *_: None)
+            rep = run(incs, False, a.snapshots, a.interval, log=lambda *_: None, review=not a.no_review)
             rep['improve'] = res
             print('규칙 추가 후 다시 분석:', save(rep), '| 남은 실패', rep['queued'])
     if (not a.file and not a.no_store) or a.store:

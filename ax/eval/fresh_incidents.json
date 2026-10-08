@@ -1,0 +1,101 @@
+{
+ "fetched": "2026-10-06T19:04:42",
+ "items": [
+  {
+   "incident": {
+    "acc_id": "1103273",
+    "occr_date": "20261006",
+    "occr_time": "1441",
+    "exp_clr_date": "20261006",
+    "exp_clr_time": "200000",
+    "acc_type": "A04",
+    "acc_dtype": "04B01",
+    "link_id": "1220034900",
+    "grs80tm_x": "204676.7955223664",
+    "grs80tm_y": "447259.6997693722",
+    "acc_info": " 도산대로 (청담사거리 → 영동대교남단교차로) 1차로 시설물보수",
+    "acc_road_code": "010"
+   }
+  },
+  {
+   "incident": {
+    "acc_id": "1103321",
+    "occr_date": "20261006",
+    "occr_time": "1612",
+    "exp_clr_date": "20261006",
+    "exp_clr_time": "200000",
+    "acc_type": "A04",
+    "acc_dtype": "04B01",
+    "link_id": "1219910100",
+    "grs80tm_x": "201629.452726",
+    "grs80tm_y": "440297.156121",
+    "acc_info": "강남순환로 수서방향(서초터널출구→선암영업소) 3차로 시설물보수",
+    "acc_road_code": "010"
+   }
+  },
+  {
+   "incident": {
+    "acc_id": "1103336",
+    "occr_date": "20261006",
+    "occr_time": "184000",
+    "exp_clr_date": "20261006",
+    "exp_clr_time": "2000",
+    "acc_type": "A02",
+    "acc_dtype": "02B01",
+    "link_id": "1210004900",
+    "grs80tm_x": "200249.636182",
+    "grs80tm_y": "445887.654776",
+    "acc_info": "올림픽대로 김포방향(반포대교→동작대교) 1차로 고장차량  ",
+    "acc_road_code": "010"
+   }
+  },
+  {
+   "incident": {
+    "acc_id": "1103338",
+    "occr_date": "20261006",
+    "occr_time": "184800",
+    "exp_clr_date": "20261006",
+    "exp_clr_time": "230000",
+    "acc_type": "A04",
+    "acc_dtype": "04B01",
+    "link_id": "1220034800",
+    "grs80tm_x": "204708.0455223664",
+    "grs80tm_y": "447288.1997693722",
+    "acc_info": " 도산대로 (영동대교남단교차로 → 청담사거리) 4차로 시설물보수",
+    "acc_road_code": "010"
+   }
+  },
+  {
+   "incident": {
+    "acc_id": "1103339",
+    "occr_date": "20261006",
+    "occr_time": "184700",
+    "exp_clr_date": "20261006",
+    "exp_clr_time": "200000",
+    "acc_type": "A01",
+    "acc_dtype": "01B01",
+    "link_id": "1240003800",
+    "grs80tm_x": "213581.1473",
+    "grs80tm_y": "452099.598",
+    "acc_info": " 올림픽대로 김포방향(강동대교→암사대교) 3차로 추돌사고",
+    "acc_road_code": "010"
+   }
+  },
+  {
+   "incident": {
+    "acc_id": "1103341",
+    "occr_date": "20261006",
+    "occr_time": "185900",
+    "exp_clr_date": "20261006",
+    "exp_clr_time": "200000",
+    "acc_type": "A11",
+    "acc_dtype": "11B01",
+    "link_id": "1180037100",
+    "grs80tm_x": "190081.136182",
+    "grs80tm_y": "447947.654776",
+    "acc_info": " 국회대로 (목동교동단 → 목동교서단) 5차로 사고처리",
+    "acc_road_code": "010"
+   }
+  }
+ ]
+}

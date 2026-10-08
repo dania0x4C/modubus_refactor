@@ -14,6 +14,38 @@ export interface ActiveControlStop {
   road: string
   originalText: string
   endsAt: string
+  /** 통제 구간을 지나는 노선 번호. 비어 있으면 노선을 가리지 않는다 (예전 분석 결과) */
+  routes: string[]
+  /** 2단계 운행 확인으로 정해진 노선별 안내. 없는 노선은 notice를 따른다 */
+  noticeByRoute: Record<string, 'DETOUR' | 'WARNING'>
+}
+
+/** 요일·시간대 (KST). AI가 원문 시간 표현을 바꾸고 코드 검사를 통과한 것만 분석 배치가 저장한다 */
+export interface ControlSchedule {
+  slots: { days: string[]; start: string; end: string }[]
+}
+
+const DAYS = ['일', '월', '화', '수', '목', '금', '토']
+
+/**
+ * 지금(KST)이 요일·시간대 안인가. 일정이 없으면 기간 전체가 통제.
+ * 공휴일 목록이 없으므로 '공휴일' 칸은 쓰지 않는다 → 공휴일에는 그 요일 규칙으로 판정 (한계, 문서에 기록)
+ */
+export function inSchedule(value: unknown, now: Date): boolean {
+  const schedule = value as ControlSchedule | null
+  if (!schedule?.slots?.length) return true
+  const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000)
+  const day = DAYS[kst.getUTCDay()]
+  const hm = `${String(kst.getUTCHours()).padStart(2, '0')}:${String(kst.getUTCMinutes()).padStart(2, '0')}`
+  return schedule.slots.some((sl) => sl.days.includes(day) && sl.start <= hm && hm < sl.end)
+}
+
+type Operation = Record<string, { verdict: string; notice: 'DETOUR' | 'WARNING' | null }>
+
+function noticeByRoute(operation: unknown): Record<string, 'DETOUR' | 'WARNING'> {
+  const out: Record<string, 'DETOUR' | 'WARNING'> = {}
+  for (const [no, v] of Object.entries((operation ?? {}) as Operation)) if (v?.notice) out[no] = v.notice
+  return out
 }
 
 /**
@@ -39,7 +71,7 @@ export class TrafficService {
         include: { stops: true },
       })
       const index = new Map<string, ActiveControlStop[]>()
-      for (const c of controls) {
+      for (const c of controls.filter((c) => inSchedule(c.schedule, now))) {
         for (const s of c.stops) {
           const entry: ActiveControlStop = {
             arsId: s.arsId,
@@ -50,6 +82,8 @@ export class TrafficService {
             road: c.road,
             originalText: c.originalText,
             endsAt: c.endsAt.toISOString(),
+            routes: s.routes ? s.routes.split(',').filter(Boolean) : [],
+            noticeByRoute: s.boundary ? {} : noticeByRoute(c.operation),
           }
           index.set(s.arsId, [...(index.get(s.arsId) ?? []), entry])
         }
@@ -65,7 +99,7 @@ export class TrafficService {
       include: { stops: true },
       orderBy: { endsAt: 'asc' },
     })
-    return controls.map((c) => ({
+    return controls.filter((c) => inSchedule(c.schedule, now)).map((c) => ({
       road: c.road,
       startName: c.startName,
       endName: c.endName,
@@ -75,9 +109,11 @@ export class TrafficService {
       grade: c.grade,
       notice: c.notice,
       originalText: c.originalText,
+      timeText: c.timeText,
+      operation: c.operation,
       startsAt: c.startsAt.toISOString(),
       endsAt: c.endsAt.toISOString(),
-      stops: c.stops.map((s) => ({ arsId: s.arsId, stationName: s.stationName, boundary: s.boundary })),
+      stops: c.stops.map((s) => ({ arsId: s.arsId, stationName: s.stationName, boundary: s.boundary, routes: s.routes })),
     }))
   }
 
@@ -109,12 +145,17 @@ export function annotatePlans(plans: RoutePlan[], active: Map<string, ActiveCont
       ids.forEach((arsId, k) => {
         if (!arsId) return
         for (const c of active.get(arsId) ?? []) {
+          // 이 구간에서 탈 버스 중 통제 구간을 지나는 노선만 (노선 정보가 없는 예전 결과는 정류장만으로 판정)
+          const buses = c.routes.length ? leg.busNos.filter((no) => c.routes.includes(no)) : leg.busNos
+          if (!buses.length) continue
+          // 운행 확인 결과가 있는 노선은 그 결과를, 없는 노선은 통제 종류 기본값을. 하나라도 우회면 우회 추천
+          const notice = buses.some((no) => (c.noticeByRoute[no] ?? c.notice) === 'DETOUR') ? 'DETOUR' : 'WARNING'
           hits.push({
             arsId,
             stationName: c.stationName,
             role: k === 0 ? 'BOARD' : k === ids.length - 1 ? 'ALIGHT' : 'PASS',
-            busNos: leg.busNos,
-            notice: c.notice,
+            busNos: buses,
+            notice,
             grade: c.grade,
             road: c.road,
             originalText: c.originalText,

@@ -1,4 +1,4 @@
-import { annotatePlans, ActiveControlStop } from './traffic.service'
+import { annotatePlans, ActiveControlStop, inSchedule } from './traffic.service'
 import { RoutePlan } from 'src/route/Dto/route-plan'
 
 const bus = (busNo: string, stops: (string | null)[]) => ({
@@ -16,9 +16,9 @@ const bus = (busNo: string, stops: (string | null)[]) => ({
   stopArsIds: stops,
 })
 const plan = (...legs: ReturnType<typeof bus>[]): RoutePlan => ({ totalMinutes: 20, transferCount: legs.length - 1, walkMinutes: 0, fare: 1500, legs })
-const control = (arsId: string, notice: 'DETOUR' | 'WARNING'): [string, ActiveControlStop[]] => [
+const control = (arsId: string, notice: 'DETOUR' | 'WARNING', extra: Partial<ActiveControlStop> = {}): [string, ActiveControlStop[]] => [
   arsId,
-  [{ arsId, stationName: `통제${arsId}`, notice, grade: 'CONFIRMED', road: '청계천로', originalText: '청계천로 차 없는 거리', endsAt: '2026-10-10T13:00:00.000Z' }],
+  [{ arsId, stationName: `통제${arsId}`, notice, grade: 'CONFIRMED', road: '청계천로', originalText: '청계천로 차 없는 거리', endsAt: '2026-10-10T13:00:00.000Z', routes: [], noticeByRoute: {}, ...extra }],
 ]
 
 describe('길찾기 × 통제 판정', () => {
@@ -52,6 +52,45 @@ describe('길찾기 × 통제 판정', () => {
     const out = annotatePlans(plans, new Map())
     expect(out.map((p) => (p.legs[0] as any).busNos[0])).toEqual(['A', 'B', 'C'])
     expect(out.every((p) => p.control?.level === 'NORMAL')).toBe(true)
+  })
+})
+
+describe('노선별 판정', () => {
+  it('통제 구간을 지나지 않는 노선만 타는 구간은 경고하지 않는다 (경계 정류장)', () => {
+    const active = new Map([control('01002', 'WARNING', { routes: ['472'] })])
+    const [p] = annotatePlans([plan(bus('342', ['01001', '01002', '01003']))], active)
+    expect(p.control?.level).toBe('NORMAL')
+  })
+
+  it('같은 구간을 가는 버스 중 통제 구간을 지나는 노선만 알려 준다', () => {
+    const active = new Map([control('01002', 'DETOUR', { routes: ['472'] })])
+    const leg = { ...bus('472', ['01001', '01002', '01003']), busNos: ['342', '472'] }
+    const [p] = annotatePlans([plan(leg)], active)
+    expect(p.control).toMatchObject({ level: 'DETOUR', hits: [{ busNos: ['472'] }] })
+  })
+
+  it('운행 확인에서 통과한 노선은 전면통제여도 경고만, 확인 안 된 노선이 있으면 우회 추천', () => {
+    const active = new Map([control('01002', 'DETOUR', { routes: ['472', '342'], noticeByRoute: { '472': 'WARNING' } })])
+    const only472 = annotatePlans([plan(bus('472', ['01001', '01002']))], active)[0]
+    expect(only472.control?.level).toBe('WARNING')
+    const both = annotatePlans([plan({ ...bus('472', ['01001', '01002']), busNos: ['472', '342'] })], active)[0]
+    expect(both.control?.level).toBe('DETOUR')
+  })
+})
+
+describe('요일·시간대', () => {
+  const sch = { slots: [{ days: ['월', '화', '수', '목', '금'], start: '11:00', end: '14:00' }, { days: ['토'], start: '14:00', end: '24:00' }] }
+  // 2026-10-06(화) KST 12:00 = 03:00 UTC
+  it('평일 시간대 안이면 진행 중, 밖이면 아님', () => {
+    expect(inSchedule(sch, new Date('2026-10-06T03:00:00Z'))).toBe(true)
+    expect(inSchedule(sch, new Date('2026-10-06T08:10:00Z'))).toBe(false) // KST 17:10
+  })
+  it('KST 기준 요일로 본다 (UTC로는 금요일 밤 = KST 토요일 아침이면 토요일 규칙)', () => {
+    expect(inSchedule(sch, new Date('2026-10-10T06:00:00Z'))).toBe(true) // KST 토 15:00
+    expect(inSchedule(sch, new Date('2026-10-09T23:00:00Z'))).toBe(false) // KST 토 08:00
+  })
+  it('일정이 없으면 기간 전체가 통제', () => {
+    expect(inSchedule(null, new Date())).toBe(true)
   })
 })
 

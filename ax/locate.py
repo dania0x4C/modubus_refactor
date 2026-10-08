@@ -31,6 +31,22 @@ def core(s):
     return re.sub(r'(교차로|앞|입구|\s)', '', s or '')
 
 
+# 교차로 이름이 원문 지명보다 짧을 때, 원문에서 남는 말이 장소 종류일 때만 같은 곳으로 본다.
+# (10/7 실제 오류: '낙성대입구교차로' → '낙성대'가 '낙성대고개'에 포함돼 반대쪽 교차로를 끝점으로 잡음. '고개'는 다른 장소)
+GENERIC = ('사거리', '삼거리', '오거리', '육거리', '로터리', '역', '방면', '부근', '쪽', '동단', '서단', '남단', '북단', '동측', '서측', '남측', '북측')
+
+
+def name_match(place_core, node_core):
+    if not place_core or not node_core:
+        return False
+    if place_core == node_core or place_core in node_core:
+        return True
+    if node_core in place_core:
+        rest = place_core.replace(node_core, '', 1)
+        return all(re.fullmatch('|'.join(GENERIC), w) for w in re.findall(r'[가-힣0-9]+', rest)) if rest else True
+    return False
+
+
 def find_endpoint(net, road, place, acc_pt, aliases=None):
     """끝 지명 → {'node', 'how', 'sure', ...} 또는 None.
     순서: ⓪ 지명 사전(검증을 거쳐 채택된 것) ① 노드 이름 ② 카카오"""
@@ -47,7 +63,7 @@ def find_endpoint(net, road, place, acc_pt, aliases=None):
     for n in net.road_nodes(road):
         nm = core(net.nodes[n]['name'])
         d = math.dist(net.nodes[n]['pt'], acc_pt)
-        if nm and (q in nm or nm in q) and d <= NAME_SEARCH_RADIUS:
+        if nm and name_match(q, nm) and d <= NAME_SEARCH_RADIUS:
             cands.append((d, n))
     if cands:
         n = min(cands)[1]
@@ -64,6 +80,19 @@ def find_endpoint(net, road, place, acc_pt, aliases=None):
             if d <= SNAP_MAX:
                 return {'node': best[1], 'name': net.nodes[best[1]]['name'], 'how': '카카오', 'kakao': doc['place_name'],
                         'snap_m': round(d), 'sure': d <= SNAP_SURE and q[:3] in doc['place_name']}
+    return None
+
+
+def kakao_support(net, place, node, acc_pt):
+    """AI가 고른 노드를 AI와 무관한 근거로 확인: 카카오에서 이 지명을 검색한 결과 중
+    이름에 지명 핵심어(앞 2글자)가 든 장소가 그 노드 150m(SNAP_SURE) 안에 있는가. (근거 장소 이름, 거리) 또는 None"""
+    q = core(place)
+    lon, lat = tm_to_wgs(*acc_pt)
+    for doc in apis.kakao_keyword(place, lon, lat, KAKAO_RADIUS):
+        if q[:2] and q[:2] in core(doc['place_name']):
+            d = math.dist(wgs_to_tm(doc['x'], doc['y']), net.nodes[node]['pt'])
+            if d <= SNAP_SURE:
+                return doc['place_name'], round(d)
     return None
 
 
@@ -113,6 +142,12 @@ def locate_segment(net, seg, acc_pt, aliases=None):
         cb = cb - ca or cb
     fwd = net.chain(seg.road, ca, cb)
     rev = net.chain(seg.road, cb, ca) if seg.direction != '한방향' else None
+    if fwd and not fwd[1]:
+        # 두 끝 지명이 같은 교차로에 붙음 (실제 데이터: '목동교동단 → 목동교서단'이 둘 다 '목동교' → 길이 0인데 확정이었음)
+        r['checks']['connected'] = False
+        r['why'].append('두 끝점이 같은 교차로로 잡혀 구간 길이가 0')
+        r['zero_length'] = True
+        return r
     r['checks']['connected'] = bool(fwd) and (seg.direction == '한방향' or bool(rev))
     if not fwd:
         r['why'].append('원문 도로로 두 끝점이 이어지지 않음')
@@ -150,10 +185,26 @@ def _locate_point(net, seg, acc_pt, r):
     return r
 
 
+def official_links(net, inc):
+    """돌발정보 공식 link_id(서울시 표준 링크) → 도로망 링크들. 도로망은 표준 링크를 잘게 나눠 끝 두 자리를 붙였으므로 앞 8자리로 묶는다.
+    실제 데이터 검증(10/6): 공식 링크가 도로망에 있는 31건 중 버스 도로 18건에서 17건이 찾은 구간 안에 방향까지 맞게 들어 있었다."""
+    lid = (inc.get('link_id') or '')[:8]
+    if not lid:
+        return []
+    if not hasattr(net, '_by8'):
+        net._by8 = {}
+        for i in net.links:
+            net._by8.setdefault(i[:8], []).append(i)
+    return net._by8.get(lid, [])
+
+
 def locate_incident(net, inc, segments, aliases=None):
     acc_pt = (float(inc['grs80tm_x']), float(inc['grs80tm_y']) + 100000)
     results = [locate_segment(net, s, acc_pt, aliases) for s in segments]
     results = _merge_duplicates(results)
+    off = official_links(net, inc)
+    if off:
+        _apply_official(net, results, off)
     # 독립 대조: 공식 통제 좌표가 찾은 구간 중 하나의 근처인가 (통제 건 단위)
     located = [r for r in results if r['links']]
     near = min((net.geometry(r['links']).distance(Point(acc_pt)) for r in located), default=None)
@@ -164,6 +215,35 @@ def locate_incident(net, inc, segments, aliases=None):
             r['grade'] = '추정'
             r['why'].append(f'공식 좌표가 구간에서 {round(near)}m 떨어짐')
     return {'coord_dist_m': None if near is None else round(near), 'segments': results}
+
+
+def _apply_official(net, results, off):
+    """돌발정보 공식 링크와 대조. 지점형은 범위에 더하고, 끝점으로 못 정한 같은 도로 구간은 공식 링크로 대신하고,
+    그래도 찾은 구간 밖이면 확정 → 추정"""
+    off_road = net.links[off[0]]['road']
+    for r in results:
+        # 지점형 통제(끝점 없음, 공식 좌표 반경 60m)는 같은 도로의 공식 링크를 범위에 더한다.
+        # (10/8 봉은교: 다리 링크는 맞게 잡았지만, 공식 링크인 다리 다음 칸(→ 서울의료원사거리)이 60m 밖이라 빠졌음)
+        if r.get('kind') == '지점' and r['links'] and net.links[r['links'][0]]['road'] == off_road and not set(off) & set(r['links']):
+            r['links'] = sorted(set(r['links']) | set(off))
+            r['official_added'] = True
+            r['why'].append('지점형 통제: 공식 링크를 범위에 더함')
+    located = [r for r in results if r['links']]
+    if any(set(off) & set(r['links']) for r in located):
+        for r in located:
+            r['checks']['official_link'] = bool(set(off) & set(r['links']))
+        return
+    # 끝점으로 구간을 못 정한 같은 도로 구간 → 공식 링크를 통제 구간으로 (항상 추정: 원문 범위 전체가 아니라 공식 링크 한 개)
+    fill = next((r for r in results if not r['links'] and not r.get('bus_free') and (r.get('road') or r['segment']['road']) == off_road), None)
+    if fill:
+        fill['links'], fill['grade'], fill['kind'] = list(off), '추정', '공식 링크'
+        fill['checks']['official_link'] = True
+        fill['why'].append('끝점으로 구간을 못 정해 돌발정보 공식 링크로 대신함 (원문 범위보다 좁을 수 있음)')
+    for r in located:
+        r['checks']['official_link'] = False
+        if r['grade'] == '확정':
+            r['grade'] = '추정'
+            r['why'].append('돌발정보 공식 링크가 찾은 구간 밖')
 
 
 def _merge_duplicates(results):

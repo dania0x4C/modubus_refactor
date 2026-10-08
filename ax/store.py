@@ -4,6 +4,7 @@
 시각은 UTC로 저장한다 (Prisma DateTime 규칙). 돌발정보 시각은 한국 시간이다.
 """
 import datetime
+import json
 import urllib.parse
 
 import pymysql
@@ -26,6 +27,10 @@ def kst_to_utc(d, t):
     return datetime.datetime.strptime(d + t, '%Y%m%d%H%M%S') - KST
 
 
+def _iso_kst_to_utc(iso):
+    return datetime.datetime.fromisoformat(iso) - KST
+
+
 def save_report(report, live, url=None):
     """report: analyze.run() 결과. 저장한 구간 수를 돌려준다."""
     now = datetime.datetime.utcnow().replace(microsecond=0)
@@ -40,16 +45,29 @@ def save_report(report, live, url=None):
                 for no, s in enumerate(item['segments']):
                     seg = s['segment']
                     notice = NOTICE[s.get('notice') or ('우회 추천' if seg['closure'] == '전면' and s.get('kind') != '지점' else '경고만')]
+                    sch = (s.get('schedule') or {}).get('schedule')
+                    op = None
+                    if s.get('operation'):
+                        by_route = s.get('notice_by_route') or {}
+                        op = json.dumps({no: {'verdict': v['verdict'], 'notice': NOTICE.get(by_route.get(no)), 'vehicle': v.get('vehicle'),
+                                              'positions': len(v.get('track', v.get('observations', []))), 'deTourAt': v.get('deTourAt')}
+                                         for no, v in s['operation'].items()}, ensure_ascii=False)
+                    # 운행 확인은 통제 시간에만 할 수 있으므로, 이번 실행에 없으면 예전 결과를 지우지 않는다 (COALESCE)
                     cur.execute(
                         """INSERT INTO TrafficControl (acc_id, segment_no, road, start_name, end_name, point_name, direction, closure,
-                               grade, notice, reason, original_text, starts_at, ends_at, first_seen_at, last_seen_at, cleared_at)
-                           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NULL)
+                               grade, notice, reason, original_text, starts_at, ends_at, first_seen_at, last_seen_at, cleared_at,
+                               time_text, schedule, operation, operation_at)
+                           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NULL,%s,%s,%s,%s)
                            ON DUPLICATE KEY UPDATE road=VALUES(road), start_name=VALUES(start_name), end_name=VALUES(end_name),
                                point_name=VALUES(point_name), direction=VALUES(direction), closure=VALUES(closure), grade=VALUES(grade),
                                notice=VALUES(notice), reason=VALUES(reason), original_text=VALUES(original_text),
-                               starts_at=VALUES(starts_at), ends_at=VALUES(ends_at), last_seen_at=VALUES(last_seen_at), cleared_at=NULL""",
+                               starts_at=VALUES(starts_at), ends_at=VALUES(ends_at), last_seen_at=VALUES(last_seen_at), cleared_at=NULL,
+                               time_text=VALUES(time_text), schedule=VALUES(schedule),
+                               operation=COALESCE(VALUES(operation), operation), operation_at=COALESCE(VALUES(operation_at), operation_at)""",
                         (inc['acc_id'], no, seg['road'], seg['start'], seg['end'], seg['point'], seg['direction'], seg['closure'],
-                         GRADE[s['grade']], notice, '; '.join(s['why']) or None, inc['acc_info'].strip(), starts, ends, now, now))
+                         GRADE[s['grade']], notice, '; '.join(s['why']) or None, inc['acc_info'].strip(), starts, ends, now, now,
+                         seg.get('time_text'), json.dumps(sch, ensure_ascii=False) if sch else None, op,
+                         _iso_kst_to_utc(s['operation_at']) if op else None))
                     cur.execute('SELECT id FROM TrafficControl WHERE acc_id=%s AND segment_no=%s', (inc['acc_id'], no))
                     cid = cur.fetchone()[0]
                     cur.execute('DELETE FROM TrafficControlStop WHERE control_id=%s', (cid,))

@@ -34,7 +34,7 @@ from pydantic import BaseModel, Field
 
 from config import CACHE, NAME_SEARCH_RADIUS, ROOT, env
 from extract import Segment, _count_today, ai_extract, load_examples, EXAMPLES_FILE
-from locate import ALIASES_FILE, core, load_aliases, locate_incident
+from locate import ALIASES_FILE, core, kakao_support, load_aliases, locate_incident
 from network import Network, acc_to_tm
 from stops import affected_stops
 
@@ -190,9 +190,15 @@ def validate(net, case, p, cands):
             return False, f'후보에 없는 노드 {bad}', None, None
         if any(norm(a.place) not in text for a in p.aliases):
             return False, '원문에 없는 지명', None, None
-        new_aliases = load_aliases() + [{'type': 'place', 'road': a.road, 'place': a.place, 'node': a.node, 'node_name': net.nodes[a.node]['name'],
-                                         'sure': core(a.place)[:3] in net.nodes[a.node]['name'], 'by': IMPROVER_MODEL,
-                                         'reason': p.reason, 'added': datetime.date.today().isoformat()} for a in p.aliases]
+        acc_pt = acc_to_tm(inc['grs80tm_x'], inc['grs80tm_y'])
+        new_aliases = load_aliases()
+        for a in p.aliases:
+            # 확실(sure)의 근거는 AI 설명이 아니라 독립 근거: 교차로 이름이 지명과 겹치거나, 카카오 검색 결과가 그 교차로 근처에 있음
+            name_ok = core(a.place)[:3] in net.nodes[a.node]['name']
+            support = None if name_ok else kakao_support(net, a.place, a.node, acc_pt)
+            new_aliases.append({'type': 'place', 'road': a.road, 'place': a.place, 'node': a.node, 'node_name': net.nodes[a.node]['name'],
+                                'sure': bool(name_ok or support), 'support': '교차로 이름' if name_ok else (f'카카오 {support[0]} {support[1]}m' if support else None),
+                                'by': IMPROVER_MODEL, 'reason': p.reason, 'added': datetime.date.today().isoformat()})
         new_examples = load_examples()
     else:
         for s in p.segments:

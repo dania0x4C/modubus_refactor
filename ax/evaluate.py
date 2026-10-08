@@ -19,8 +19,9 @@ from shapely.geometry import Point
 
 import apis
 from config import ROOT
-from extract import ai_extract, cached_usage, postprocess, rule_extract
+from extract import ai_extract, cached_usage, crosscheck, postprocess, rule_extract
 from locate import locate_incident
+from review import apply_crosscheck
 from network import Network, acc_to_tm, wgs_to_tm
 from stops import affected_stops
 
@@ -97,6 +98,7 @@ def main(do_stops):
     for it in data:
         inc = it['incident']
         loc = locate_incident(net, inc, ai_out[inc['acc_id']])
+        apply_crosscheck(loc, crosscheck(inc['acc_info'], ai_out[inc['acc_id']]))
         located.append((inc, loc))
         for s in loc['segments']:
             grades[s['grade']] += 1
@@ -125,7 +127,8 @@ def main(do_stops):
         report['incidents'].append({'acc_id': inc['acc_id'], **loc})
     # 규칙 변경 비교용 상태: 통제 건·구간별 등급과 영향 정류장
     R['state'] = {f"{inc['acc_id']}|{s['segment']['road']}": {'grade': s['grade'],
-                  'stops': sorted(f"{st['arsId']} {st['name']}{'(경계)' if st['kind'] == '경계' else ''}" for st in s.get('stops', []))}
+                  'stops': sorted(f"{st['arsId']} {st['name']}{'(경계)' if st['kind'] == '경계' else ''}" for st in s.get('stops', [])),
+                  'routes': {st['arsId']: sorted(r['no'] for r in st['routes']) for st in s.get('stops', [])}}
                   for inc, loc in located for s in loc['segments']}
     R['E4'] = {'영향 정류장 합계': stops_total, '구간별': per, '외부 호출(캐시 제외, 이번 실행)': sum(apis.calls.values()) - before}
 
@@ -143,6 +146,7 @@ def main(do_stops):
                 agree[f] += sc[f]
             nref += len(ref)
             loc = locate_incident(net, inc, segs)
+            apply_crosscheck(loc, crosscheck(inc['acc_info'], segs))
             for sg in loc['segments']:
                 g = '버스 무관' if sg.get('bus_free') else sg['grade']
                 grades[g] += 1
@@ -150,7 +154,8 @@ def main(do_stops):
                     how[e['how'] if e else '못 찾음'] += 1
                 key = f"H{inc['acc_id']}|{sg['segment']['road']}|{sg['segment']['start']}"
                 st = affected_stops(net, sg['links'], sg.get('loose_points', ())) if sg['grade'] != '미특정' else []
-                R['state'][key] = {'grade': g, 'stops': sorted(f"{x['arsId']} {x['name']}{'(경계)' if x['kind'] == '경계' else ''}" for x in st)}
+                R['state'][key] = {'grade': g, 'stops': sorted(f"{x['arsId']} {x['name']}{'(경계)' if x['kind'] == '경계' else ''}" for x in st),
+                                   'routes': {x['arsId']: sorted(r['no'] for r in x['routes']) for x in st}}
         n = sum(grades.values())
         usable = grades['확정'] + grades['추정']
         R['E10'] = {'통제': len(hold), '구간': n, '등급': dict(grades),
@@ -225,6 +230,10 @@ def print_diff(old, new):
             lines.append(f'  {key} 정류장 추가: {add}')
         if rem:
             lines.append(f'  {key} 정류장 빠짐: {rem}')
+        for ars in sorted(set(o.get('routes', {})) & set(n.get('routes', {}))):
+            gone = sorted(set(o['routes'][ars]) - set(n['routes'][ars]))
+            if gone:
+                lines.append(f'  {key} 정류장 {ars} 노선 빠짐: {gone}')
     print('\n[직전 실행과 비교]\n' + ('\n'.join(lines) if lines else '  변화 없음'))
 
 

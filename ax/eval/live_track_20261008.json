@@ -1,0 +1,502 @@
+{
+ "1101202 가마산로 (차로)": {
+  "507": {
+   "stop": "신길건영아파트",
+   "staOrd": 83,
+   "deTourAt": "00",
+   "term": "9",
+   "arrmsg": "곧 도착",
+   "vehicle": "109059091",
+   "eta_s": 91,
+   "verdict": "통과",
+   "reason": "",
+   "track": [
+    {
+     "t": 1,
+     "sectOrd": 82,
+     "kind": "구간 위",
+     "d_seg": 1,
+     "d_path": 0
+    },
+    {
+     "t": 63,
+     "sectOrd": 82,
+     "kind": "구간 위",
+     "d_seg": 1,
+     "d_path": 0
+    },
+    {
+     "t": 125,
+     "sectOrd": 83,
+     "kind": "구간 위",
+     "d_seg": 2,
+     "d_path": 0
+    },
+    {
+     "t": 187,
+     "sectOrd": 84,
+     "kind": "경로 위",
+     "d_seg": 1,
+     "d_path": 0
+    }
+   ]
+  },
+  "6633": {
+   "stop": "코끼리할인마트",
+   "staOrd": 61,
+   "deTourAt": "00",
+   "term": "18",
+   "arrmsg": "2분후[2번째 전]",
+   "vehicle": "114070170",
+   "eta_s": 142,
+   "verdict": "통과",
+   "reason": "",
+   "track": [
+    {
+     "t": 2,
+     "sectOrd": 58,
+     "kind": "경로 위",
+     "d_seg": 544,
+     "d_path": 0
+    },
+    {
+     "t": 64,
+     "sectOrd": 59,
+     "kind": "경로 위",
+     "d_seg": 372,
+     "d_path": 0
+    },
+    {
+     "t": 126,
+     "sectOrd": 59,
+     "kind": "경로 위",
+     "d_seg": 333,
+     "d_path": 0
+    },
+    {
+     "t": 188,
+     "sectOrd": 59,
+     "kind": "경로 위",
+     "d_seg": 302,
+     "d_path": 1
+    },
+    {
+     "t": 249,
+     "sectOrd": 61,
+     "kind": "구간 위",
+     "d_seg": 4,
+     "d_path": 0
+    },
+    {
+     "t": 310,
+     "sectOrd": 62,
+     "kind": "경로 위",
+     "d_seg": 0,
+     "d_path": 0
+    }
+   ]
+  },
+  "영등포04": {
+   "stop": "신길건영아파트",
+   "staOrd": 31,
+   "deTourAt": "00",
+   "term": "9",
+   "arrmsg": "4분후[3번째 전]",
+   "vehicle": "100000040",
+   "eta_s": 252,
+   "verdict": "통과",
+   "reason": "",
+   "track": [
+    {
+     "t": 3,
+     "sectOrd": 27,
+     "kind": "경로 위",
+     "d_seg": 321,
+     "d_path": 0
+    },
+    {
+     "t": 65,
+     "sectOrd": 28,
+     "kind": "경로 위",
+     "d_seg": 317,
+     "d_path": 0
+    },
+    {
+     "t": 127,
+     "sectOrd": 28,
+     "kind": "경로 위",
+     "d_seg": 318,
+     "d_path": 0
+    },
+    {
+     "t": 189,
+     "sectOrd": 30,
+     "kind": "경로 위",
+     "d_seg": 61,
+     "d_path": 1
+    },
+    {
+     "t": 250,
+     "sectOrd": 31,
+     "kind": "구간 위",
+     "d_seg": 2,
+     "d_path": 0
+    },
+    {
+     "t": 311,
+     "sectOrd": 33,
+     "kind": "경로 위",
+     "d_seg": 0,
+     "d_path": 0
+    }
+   ]
+  }
+ },
+ "1103664 선유로 (차로)": {
+  "7612": {
+   "stop": "영등포세무서.선유고등학교",
+   "staOrd": 22,
+   "deTourAt": "00",
+   "term": "10",
+   "arrmsg": "곧 도착",
+   "vehicle": "112034191",
+   "eta_s": 89,
+   "verdict": "통과",
+   "reason": "",
+   "track": [
+    {
+     "t": 1,
+     "sectOrd": 21,
+     "kind": "경로 위",
+     "d_seg": 216,
+     "d_path": 0
+    },
+    {
+     "t": 63,
+     "sectOrd": 21,
+     "kind": "구간 위",
+     "d_seg": 9,
+     "d_path": 0
+    },
+    {
+     "t": 124,
+     "sectOrd": 22,
+     "kind": "구간 위",
+     "d_seg": 5,
+     "d_path": 4
+    },
+    {
+     "t": 185,
+     "sectOrd": 23,
+     "kind": "경로 위",
+     "d_seg": 92,
+     "d_path": 0
+    }
+   ]
+  },
+  "1000인천": {
+   "stop": "영등포세무서.선유고등학교",
+   "staOrd": 20,
+   "deTourAt": "00",
+   "term": "25",
+   "arrmsg": "회차대기",
+   "vehicle": "167014569",
+   "eta_s": 5,
+   "verdict": "판정 보류",
+   "reason": "시간 안에 정류장을 지나지 않음",
+   "track": [
+    {
+     "t": 2,
+     "sectOrd": 20,
+     "kind": "구간 위",
+     "d_seg": 5,
+     "d_path": 5109
+    },
+    {
+     "t": 64,
+     "sectOrd": 20,
+     "kind": "구간 위",
+     "d_seg": 5,
+     "d_path": 5109
+    },
+    {
+     "t": 125,
+     "sectOrd": 20,
+     "kind": "구간 위",
+     "d_seg": 5,
+     "d_path": 5109
+    },
+    {
+     "t": 186,
+     "sectOrd": 20,
+     "kind": "구간 위",
+     "d_seg": 5,
+     "d_path": 5109
+    },
+    {
+     "t": 246,
+     "sectOrd": 20,
+     "kind": "구간 위",
+     "d_seg": 5,
+     "d_path": 5109
+    },
+    {
+     "t": 306,
+     "sectOrd": 20,
+     "kind": "구간 위",
+     "d_seg": 5,
+     "d_path": 5109
+    }
+   ]
+  },
+  "1200인천": {
+   "stop": "영등포세무서.선유고등학교",
+   "staOrd": 30,
+   "deTourAt": "00",
+   "term": "60",
+   "arrmsg": "회차대기",
+   "vehicle": "167331400",
+   "eta_s": 13,
+   "verdict": "통과(순번으로 확인)",
+   "reason": "",
+   "track": [
+    {
+     "t": 3,
+     "sectOrd": 32,
+     "kind": "경로 위",
+     "d_seg": 9872,
+     "d_path": 0
+    }
+   ]
+  }
+ },
+ "1103678 솔샘로 (차로)": {
+  "1112": {
+   "stop": "두산위브아파트입구",
+   "staOrd": 58,
+   "deTourAt": "00",
+   "term": "12",
+   "arrmsg": "곧 도착",
+   "vehicle": "107063066",
+   "eta_s": 12,
+   "verdict": "통과",
+   "reason": "",
+   "track": [
+    {
+     "t": 3,
+     "sectOrd": 57,
+     "kind": "구간 위",
+     "d_seg": 2,
+     "d_path": 1
+    },
+    {
+     "t": 65,
+     "sectOrd": 58,
+     "kind": "구간 위",
+     "d_seg": 3,
+     "d_path": 1
+    },
+    {
+     "t": 126,
+     "sectOrd": 59,
+     "kind": "경로 위",
+     "d_seg": 61,
+     "d_path": 7
+    }
+   ]
+  },
+  "1116": {
+   "stop": "동북프라자",
+   "staOrd": 21,
+   "deTourAt": "00",
+   "term": "18",
+   "arrmsg": "곧 도착",
+   "vehicle": "107012246",
+   "eta_s": 5,
+   "verdict": "통과",
+   "reason": "",
+   "track": [
+    {
+     "t": 2,
+     "sectOrd": 21,
+     "kind": "구간 위",
+     "d_seg": 3,
+     "d_path": 6
+    },
+    {
+     "t": 64,
+     "sectOrd": 22,
+     "kind": "경로 위",
+     "d_seg": 0,
+     "d_path": 4
+    }
+   ]
+  },
+  "1165": {
+   "stop": "동북프라자",
+   "staOrd": 39,
+   "deTourAt": "00",
+   "term": "8",
+   "arrmsg": "곧 도착",
+   "vehicle": "108018384",
+   "eta_s": 47,
+   "verdict": "통과",
+   "reason": "",
+   "track": [
+    {
+     "t": 1,
+     "sectOrd": 38,
+     "kind": "구간 위",
+     "d_seg": 3,
+     "d_path": 1
+    },
+    {
+     "t": 63,
+     "sectOrd": 38,
+     "kind": "구간 위",
+     "d_seg": 3,
+     "d_path": 1
+    },
+    {
+     "t": 125,
+     "sectOrd": 39,
+     "kind": "구간 위",
+     "d_seg": 3,
+     "d_path": 1
+    },
+    {
+     "t": 186,
+     "sectOrd": 40,
+     "kind": "경로 위",
+     "d_seg": 3,
+     "d_path": 1
+    }
+   ]
+  }
+ },
+ "1103689 시흥대로 (차로)": {
+  "6004": {
+   "stop": "말미고개.금천소방서",
+   "staOrd": 11,
+   "deTourAt": "00",
+   "term": "35",
+   "arrmsg": "곧 도착",
+   "vehicle": "115051084",
+   "eta_s": 2,
+   "verdict": "통과",
+   "reason": "",
+   "track": [
+    {
+     "t": 3,
+     "sectOrd": 10,
+     "kind": "구간 위",
+     "d_seg": 3,
+     "d_path": 9
+    },
+    {
+     "t": 65,
+     "sectOrd": 11,
+     "kind": "구간 위",
+     "d_seg": 7,
+     "d_path": 1
+    },
+    {
+     "t": 127,
+     "sectOrd": 11,
+     "kind": "경로 위",
+     "d_seg": 206,
+     "d_path": 0
+    },
+    {
+     "t": 188,
+     "sectOrd": 12,
+     "kind": "경로 위",
+     "d_seg": 263,
+     "d_path": 0
+    }
+   ]
+  },
+  "150": {
+   "stop": "금천구청.금천경찰서",
+   "staOrd": 64,
+   "deTourAt": "00",
+   "term": "8",
+   "arrmsg": "곧 도착",
+   "vehicle": "109059078",
+   "eta_s": 20,
+   "verdict": "통과",
+   "reason": "",
+   "track": [
+    {
+     "t": 1,
+     "sectOrd": 63,
+     "kind": "구간 위",
+     "d_seg": 14,
+     "d_path": 1
+    },
+    {
+     "t": 63,
+     "sectOrd": 64,
+     "kind": "구간 위",
+     "d_seg": 3,
+     "d_path": 9
+    },
+    {
+     "t": 125,
+     "sectOrd": 65,
+     "kind": "경로 위",
+     "d_seg": 7,
+     "d_path": 1
+    }
+   ]
+  },
+  "500": {
+   "stop": "금천구청.금천경찰서",
+   "staOrd": 5,
+   "deTourAt": "00",
+   "term": "9",
+   "arrmsg": "곧 도착",
+   "vehicle": "116005375",
+   "eta_s": 24,
+   "verdict": "통과",
+   "reason": "",
+   "track": [
+    {
+     "t": 2,
+     "sectOrd": 4,
+     "kind": "경로 위",
+     "d_seg": 163,
+     "d_path": 1
+    },
+    {
+     "t": 64,
+     "sectOrd": 5,
+     "kind": "구간 위",
+     "d_seg": 3,
+     "d_path": 9
+    },
+    {
+     "t": 126,
+     "sectOrd": 5,
+     "kind": "구간 위",
+     "d_seg": 3,
+     "d_path": 9
+    },
+    {
+     "t": 187,
+     "sectOrd": 5,
+     "kind": "구간 위",
+     "d_seg": 3,
+     "d_path": 9
+    },
+    {
+     "t": 248,
+     "sectOrd": 6,
+     "kind": "경로 위",
+     "d_seg": 7,
+     "d_path": 1
+    }
+   ]
+  }
+ }
+}

@@ -85,7 +85,7 @@ def ai_extract(text, raw=False, examples=None):
         segs = [Segment(**s) for s in c['segments']]
         return (segs if raw else postprocess(segs, text)), None
     _count_today()
-    _client = _client or anthropic.Anthropic(api_key=env('ANTHROPIC_API_KEY'))
+    _client = _client or anthropic.Anthropic(api_key=env('ANTHROPIC_API_KEY'), timeout=60, max_retries=1)
     t = time.time()
     res = _client.messages.parse(model=ANTHROPIC_MODEL, max_tokens=1024, system=system,
                                  messages=[{'role': 'user', 'content': text}], output_format=Extraction)
@@ -114,6 +114,61 @@ def postprocess(segs, text=''):
                 and re.search(re.escape(s.start) + r'\s*(→|->)\s*' + re.escape(s.end), t)):
             s.direction = '한방향'
     return segs
+
+
+# ---- 대조 검사: 정형 틀 ----
+# AI가 주 해석이고, 정형 틀은 원문 전체가 틀에 꼭 맞을 때만 의견을 내는 독립 검사다. 덮어쓰지 않는다.
+# 틀은 지금까지 본 원문에서 나온 것일 뿐이므로, 틀에 안 맞으면 침묵한다 (형식 분포를 가정하지 않는다).
+TEMPLATES = {
+    # " 동일로 (동일로지하차도 → 장안중학교) 2차로 시설물보수", "강변북로 구리방향(노을공원 → 월드컵대교북단) 5차로 …"
+    '도로(A → B) N차로': re.compile(r'^(?P<road>[^\s(]+)(?:\s*(?P<toward>[^\s(]+)\s?방향)?\s*\(\s*(?P<a>.+?)\s*→\s*(?P<b>.+?)\s*\)'
+                               r'\s*(?:진입로\s*)?\d+차로\s*[^\s()]+$'),
+    # "[공사] 동부간선로 의정부 방향 월계1교→녹천교 구간 시설물보수"
+    '[분류] 도로 X방향 A→B 구간': re.compile(r'^\[[^\]]+\]\s*(?P<road>\S+)\s+(?P<toward>.+?)\s*방향\s+(?P<a>.+?)\s*→\s*(?P<b>.+?)\s*구간\s*\S+$'),
+}
+
+
+def template_extract(text):
+    """(틀 이름, [Segment]) 또는 (None, []). 원문 전체가 틀과 꼭 맞을 때만"""
+    t = re.sub(r'\s+', ' ', (text or '').replace('\r', ' ')).strip()
+    for name, pat in TEMPLATES.items():
+        m = pat.match(t)
+        if m:
+            closure = '차로' if '차로' in name else '불명'  # 두 번째 틀은 차로 정보가 없다 → 비교하지 않음
+            return name, [Segment(road=m['road'], start=m['a'], end=m['b'], point=None, direction='한방향', closure=closure, time_text=None)]
+    return None, []
+
+
+def _same(a, b):
+    a, b = re.sub(r'(교차로|\s)', '', a or ''), re.sub(r'(교차로|\s)', '', b or '')
+    return a == b
+
+
+def crosscheck(text, ai_segs, raw_segs=None):
+    """AI 해석과 정형 틀을 필드별로 대조. 어느 쪽도 덮어쓰지 않고 결과만 돌려준다.
+    code_fixed: postprocess가 원문 기호로 고친 필드 (AI 원래 답 → 고친 값). 무엇을 AI가 틀리는지 기록으로 쌓는다."""
+    name, tsegs = template_extract(text)
+    out = {'template': name, 'disagree': [], 'code_fixed': []}
+    for raw, fixed in zip(raw_segs or [], ai_segs):
+        for f in ('point', 'direction'):
+            if getattr(raw, f) != getattr(fixed, f):
+                out['code_fixed'].append({'road': fixed.road, 'field': f, 'ai': getattr(raw, f), 'fixed': getattr(fixed, f)})
+    if not name:
+        return out
+    if len(ai_segs) != len(tsegs):
+        out['disagree'].append({'field': '구간 수', 'ai': len(ai_segs), 'rule': len(tsegs)})
+    for ts in tsegs:
+        g = next((s for s in ai_segs if _same(s.road, ts.road)), None)
+        if g is None:
+            out['disagree'].append({'field': 'road', 'ai': [s.road for s in ai_segs], 'rule': ts.road})
+            continue
+        for f in ('start', 'end', 'direction', 'closure'):
+            a, r = getattr(g, f), getattr(ts, f)
+            if f == 'closure' and r == '불명':
+                continue
+            if not (_same(a, r) if f in ('start', 'end') else a == r):
+                out['disagree'].append({'road': ts.road, 'field': f, 'ai': a, 'rule': r})
+    return out
 
 
 # ---- 비교 기준선: 규칙 파서 ----

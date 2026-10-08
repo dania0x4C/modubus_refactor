@@ -187,6 +187,10 @@ model TrafficControl {
   firstSeenAt  DateTime             @map("first_seen_at")
   lastSeenAt   DateTime             @map("last_seen_at")
   clearedAt    DateTime?            @map("cleared_at") /// 돌발정보 목록에서 사라진 시각 (예정보다 일찍 풀린 통제)
+  timeText     String?              @map("time_text") @db.Text /// 원문의 시간 표현 그대로 (예: 평일 11:00~14:00)
+  schedule     Json? /// 요일·시간대 {slots: [{days, start, end}]} (KST). 없으면 기간 전체. AI 변환 후 코드 검사를 통과한 것만
+  operation    Json? /// 2단계 운행 확인 {노선 번호: {verdict: 통과|우회|판정 보류, notice: DETOUR|WARNING|null}}
+  operationAt  DateTime?            @map("operation_at") /// 운행 확인 시각
   stops        TrafficControlStop[]
 
   @@unique([accId, segmentNo])
@@ -201,7 +205,7 @@ model TrafficControlStop {
   arsId       String         @map("ars_id") @db.VarChar(10) /// 서울 정류장 번호
   stationName String         @map("station_name")
   boundary    Boolean        @default(false) /// 구간 끝 밖 경계 정류장 (추정, 경고만)
-  routes      String         @db.Text /// 이 정류장을 지나는 노선 번호 (쉼표)
+  routes      String         @db.Text /// 통제 구간을 지나는 노선 번호 (쉼표). 경계 정류장은 경로가 통제 링크를 지나는 노선만
 
   @@index([arsId])
   @@index([controlId])
