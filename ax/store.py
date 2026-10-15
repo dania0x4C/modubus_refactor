@@ -42,6 +42,8 @@ def save_report(report, live, url=None):
                 inc = item['incident']
                 starts, ends = kst_to_utc(inc['occr_date'], inc['occr_time']), kst_to_utc(inc['exp_clr_date'], inc['exp_clr_time'])
                 seen.add(inc['acc_id'])
+                if item.get('ai_failed'):
+                    continue   # AI 해석 실패: 이전에 저장된 구간·정류장을 그대로 둔다 (해제하지 않음)
                 for no, s in enumerate(item['segments']):
                     seg = s['segment']
                     notice = NOTICE[s.get('notice') or ('우회 추천' if seg['closure'] == '전면' and s.get('kind') != '지점' else '경고만')]

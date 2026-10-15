@@ -96,6 +96,29 @@ def ai_extract(text, raw=False, examples=None):
     return (segs if raw else postprocess(segs, text)), usage
 
 
+def ai_cached(text):
+    """이 원문의 AI 해석이 캐시에 있는가 (API를 부르지 않고 비교할 때)"""
+    return _cache_path(text).exists()
+
+
+def extract(text):
+    """규칙 우선 해석: 정형 틀 → 넓힌 규칙(rules2) → AI. (segments, usage, source)
+    source: '정형 틀: …' / '넓힌 규칙' / 'AI'. 규칙은 틀에 꼭 맞을 때만 읽고, 애매하면 AI에 넘긴다.
+    근거: 정답 140건에서 정형 틀 100%(84건), 넓힌 규칙 36/37, 처음 보는 시험지에서 넓힌 규칙 9/11 (decision-log 13)"""
+    from rules2 import parse
+    name, segs = template_extract(text)
+    if name:
+        return postprocess(segs, text), None, f'정형 틀: {name}'
+    r = parse(text)
+    if r is not None:
+        return postprocess([Segment(**s, time_text=None) for s in r], text), None, '넓힌 규칙'
+    try:
+        segs, usage = ai_extract(text)
+    except (anthropic.APIError, RuntimeError) as e:   # 크레딧 부족·하루 한도·네트워크: 분석 전체를 멈추지 않는다
+        return [], None, f'AI 실패: {str(e)[:120]}'
+    return segs, usage, 'AI'
+
+
 def cached_usage(text):
     p = _cache_path(text)
     return json.loads(p.read_text())['usage'] if p.exists() else None

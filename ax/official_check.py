@@ -11,7 +11,9 @@ import sys
 
 from archive import load
 from config import ROOT
-from extract import ai_extract
+import os
+
+from extract import ai_cached, ai_extract, extract
 from locate import locate_incident, official_links
 from network import Network
 
@@ -34,8 +36,11 @@ def incidents():
 def main(out_path=None):
     net = Network()
     out = {}
+    mode = os.environ.get('EXTRACT', 'rule')   # rule: 규칙 우선(서비스와 같음) / ai: AI 먼저(예전 방식, 비교용)
     for k, inc in incidents().items():
-        segs, _ = ai_extract(inc['acc_info'])
+        if os.environ.get('CACHED_ONLY') and not ai_cached(inc['acc_info']):
+            continue   # AI 해석 캐시가 없는 원문은 건너뜀 (API를 부르지 않고 전후 비교할 때)
+        segs = ai_extract(inc['acc_info'])[0] if mode == 'ai' else extract(inc['acc_info'])[0]
         loc = locate_incident(net, inc, segs)
         off = set(official_links(net, inc))
         segs_out = [{'road': s['segment']['road'], 'start': s['segment']['start'], 'end': s['segment']['end'],

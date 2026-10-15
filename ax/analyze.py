@@ -15,7 +15,7 @@ import json
 import apis
 import observe
 from config import OUT
-from extract import ai_extract, crosscheck
+from extract import ai_extract, crosscheck, extract
 from locate import locate_incident
 from network import acc_to_tm
 from review import ai_review, ai_schedule, apply_crosscheck
@@ -44,14 +44,26 @@ def run(incidents, do_observe=False, snapshots=3, interval=120, log=print, revie
 
     for inc in incidents:
         text = inc['acc_info']
-        segs, usage = ai_extract(text)
+        # 규칙 우선: 정형 틀 → 넓힌 규칙 → AI (규칙이 읽은 문장은 AI를 부르지 않는다)
+        segs, usage, source = extract(text)
         add_usage(usage)
-        raw, _ = ai_extract(text, raw=True)  # 캐시: 보정 전 AI 답 (무엇을 코드가 고쳤는지 기록용)
-        cc = crosscheck(text, segs, raw)
+        report.setdefault('extract_source', {}).setdefault(source.split(':')[0], 0)
+        report['extract_source'][source.split(':')[0]] += 1
+        if source.startswith('AI 실패'):
+            # 규칙이 못 읽고 AI도 실패: 이번엔 건너뛰고, 저장 단계에서 이전 결과를 그대로 둔다(해제로 처리하지 않음). 캐시가 없으니 다음 실행에서 다시 시도
+            log(f"[{inc['acc_id']}] AI 해석 실패로 건너뜀(이전 결과 유지): {source[8:80]}")
+            report.setdefault('ai_failed', []).append({'acc_id': inc['acc_id'], 'text': text.strip()})
+            report['incidents'].append({'acc_id': inc['acc_id'], 'incident': inc, 'ai_failed': True, 'segments': [], 'text': text.strip()})
+            continue
+        if source == 'AI':
+            raw, _ = ai_extract(text, raw=True)  # 캐시: 보정 전 AI 답 (무엇을 코드가 고쳤는지 기록용)
+            cc = crosscheck(text, segs, raw)
+        else:
+            cc = {'template': source, 'disagree': [], 'code_fixed': []}
         loc = locate_incident(net, inc, segs)
         apply_crosscheck(loc, cc)
         item = {'acc_id': inc['acc_id'], 'acc_type': inc.get('acc_type'), 'text': text.strip(),
-                'active_now': observe.is_active(inc), 'incident': inc, 'crosscheck': cc, **loc}
+                'active_now': observe.is_active(inc), 'incident': inc, 'crosscheck': cc, 'extract_source': source, **loc}
         for s in loc['segments']:
             if s['grade'] == '미특정':
                 continue
@@ -99,7 +111,7 @@ def queue_failures(report):
             q.setdefault(key, {**f, 'acc_id': item['acc_id'], 'incident': item['incident'], 'status': '대기'})
             if q[key]['status'] == '대기':
                 pending.append(key)
-    ids = {item['acc_id'] for item in report['incidents']}
+    ids = {item['acc_id'] for item in report['incidents'] if not item.get('ai_failed')}   # 실패한 건은 '해결됨'으로 바꾸지 않는다
     report['resolved_by_rules'] = 0
     for key, v in q.items():
         if v['acc_id'] in ids and key not in current and v['status'] in ('대기', '보류(사람 확인)'):
@@ -137,12 +149,20 @@ if __name__ == '__main__':
     if isinstance(incs, dict):  # eval/incidents.json 형식
         incs = [i['incident'] for i in incs['items']]
     rep = run(incs, a.observe, a.snapshots, a.interval, review=not a.no_review)
-    print('저장:', save(rep), '| 외부 호출', rep['api_calls'], '| AI 토큰', rep['ai_tokens'], '| 규칙으로 못 푼 건', rep['queued'])
+    print('저장:', save(rep), '| 외부 호출', rep['api_calls'], '| AI 토큰', rep['ai_tokens'], '| 규칙으로 못 푼 건', rep['queued'],
+          '| 해석 담당', rep.get('extract_source'))
+    if rep.get('ai_failed'):
+        print(f"AI 해석 실패 {len(rep['ai_failed'])}건: 이전 저장 결과를 유지했습니다. API 크레딧·한도를 확인하세요 (다음 실행에서 다시 시도)")
     if rep['pending'] and not a.no_improve:
         # 규칙(지명 사전·도로 이름 별칭·노드 이름·카카오)으로 못 푼 건만 Claude에게 넘긴다.
         # 채택된 개선은 규칙에 추가되고, 다음부터는 Claude 없이 규칙만으로 풀린다.
         from improve import main as improve
-        res = improve(False, a.improve_max, keys=set(rep['pending']))
+        import anthropic
+        try:
+            res = improve(False, a.improve_max, keys=set(rep['pending']))
+        except (anthropic.APIError, RuntimeError) as e:   # 크레딧 부족 등: 개선은 다음 실행으로 미룬다
+            print(f'Claude 개선 루프 건너뜀(AI 호출 실패): {str(e)[:100]}')
+            res = {'채택': 0}
         print('Claude 개선 루프:', res)
         if res['채택']:
             rep = run(incs, False, a.snapshots, a.interval, log=lambda *_: None, review=not a.no_review)

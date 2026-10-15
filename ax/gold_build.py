@@ -102,7 +102,7 @@ def gold():
 
 def score():
     """확정 정답으로 규칙 / Haiku 그대로 / Haiku + 코드 보정 정확도"""
-    from extract import rule_extract, template_extract
+    from extract import extract, rule_extract, template_extract
     from validate_review import wilson
     g = gold()
     json.dump({'basis': '실제 버스 영향 기준, Opus 정답 + 사람 확인(두 모델이 다른 14건, 무작위 19건)', 'items': g},
@@ -111,6 +111,7 @@ def score():
         '규칙(정규식)': lambda t: [s.model_dump() for s in rule_extract(t)],
         'Haiku 그대로': lambda t: [s.model_dump() for s in ai_extract(t, raw=True)[0]],
         'Haiku + 코드 보정': lambda t: [s.model_dump() for s in ai_extract(t)[0]],
+        '규칙 우선 (정형 틀 → 넓힌 규칙 → Haiku)': lambda t: [s.model_dump() for s in extract(t)[0]],
     }
     tmpl = {r['acc_id'] for r in g if template_extract(r['text'])[0]}
     for name, f in systems.items():

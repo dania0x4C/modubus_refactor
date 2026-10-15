@@ -151,7 +151,12 @@ def ai_review(net, text, s, acc_pt, all_segments=(), use_ai=True):
     if not use_ai:
         return {'verdict': '모름', 'reason': 'AI 검수 꺼짐', 'code_far': bool(far), 'ai_called': False,
                 'applied': False, 'grade_changed': before != s['grade'], 'usage': None}
-    out, usage = _call('ai_review', REVIEW_SYSTEM, content, Review, 512)
+    try:
+        out, usage = _call('ai_review', REVIEW_SYSTEM, content, Review, 512)
+    except (anthropic.APIError, RuntimeError) as e:   # 크레딧 부족·한도: 등급은 그대로, 사람 확인 대상으로만 남긴다
+        s['why'].append(f'사람 확인 필요(AI 검수 실패: {str(e)[:60]})')
+        return {'verdict': '모름', 'reason': 'AI 검수 실패', 'code_far': bool(far), 'ai_called': False,
+                'applied': False, 'grade_changed': before != s['grade'], 'usage': None}
     applied = out['verdict'] == '틀림'
     if applied:
         downgrade(s, f"AI 검수: {out['reason']}")
@@ -218,7 +223,10 @@ def ai_schedule(text, time_text):
     (AI가 '2차로 시설물보수' 같은 말을 time_text에 넣기도 한다: 10/6 검증 13건 중 5건 → 그때는 부르지 않음)"""
     if not time_text or not re.search(r'\d{1,2}:\d{2}', time_text):
         return {'schedule': None, 'problems': []}
-    out, usage = _call('ai_schedule', SCHEDULE_SYSTEM, json.dumps({'원문': text.strip(), '시간 표현': time_text}, ensure_ascii=False), Schedule)
+    try:
+        out, usage = _call('ai_schedule', SCHEDULE_SYSTEM, json.dumps({'원문': text.strip(), '시간 표현': time_text}, ensure_ascii=False), Schedule)
+    except (anthropic.APIError, RuntimeError) as e:   # 정리 못 하면 통제 기간 전체를 통제로 본다 (경고가 과한 쪽 = 안전한 쪽)
+        return {'schedule': None, 'problems': [f'AI 실패: {str(e)[:60]}'], 'usage': None}
     problems = check_schedule(text, out)
     return {'schedule': None if problems or out['whole_period'] else out, 'raw': out, 'problems': problems, 'usage': usage}
 
