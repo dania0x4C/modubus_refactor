@@ -10,13 +10,16 @@ import glob
 import json
 import os
 
-os.environ['CUDA_VISIBLE_DEVICES'] = '0'   # 캐글 T4 x2: 4비트 모델은 한 장에 올리고 자동 병렬(DataParallel)을 막는다
+WORKER = os.environ.get('WORKER')   # None이면 지휘 프로세스, '0'/'1'이면 GPU 한 장씩 맡은 작업 프로세스
+if WORKER is not None:
+    os.environ['CUDA_VISIBLE_DEVICES'] = WORKER   # 캐글 T4 x2: 작업 프로세스마다 한 장만 보게 해 자동 병렬(DataParallel) 충돌을 막는다
 import random
 import subprocess
 import sys
 import time
 
-subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-U', 'transformers>=4.57,<5', 'peft<0.18', 'bitsandbytes', 'accelerate'], check=True)
+if WORKER is None:
+    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-U', 'transformers>=4.57,<5', 'peft<0.18', 'bitsandbytes', 'accelerate'], check=True)
 
 import torch  # noqa: E402
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training  # noqa: E402
@@ -31,7 +34,7 @@ MODELS = {'qwen3-4b': 'Qwen/Qwen3-4B-Instruct-2507', 'kanana-2-3b': 'kakaocorp/k
 OUT = '/kaggle/working/results'
 os.makedirs(OUT, exist_ok=True)
 START, BUDGET = time.time(), 10 * 3600     # 캐글 GPU 세션 12시간 중 10시간까지만 새 실험 시작
-EPOCHS, LR, MICRO, ACCUM, MAXLEN, RANK = 3, 2e-4, 4, 2, 512, 16
+EPOCHS, LR, MICRO, ACCUM, MAXLEN, RANK = 1, 2e-4, 4, 2, 512, 16   # 확인 실행에서 손실이 20단계 만에 0.001대로 떨어져 1바퀴로 충분
 SEED = 0
 
 data = json.load(open(f'{DS}/items.json'))
@@ -174,27 +177,52 @@ def holdout(name, aug):
         run(f'ho-{name}-{aug}-{g}', name, [it for it in ITEMS if it['format'] not in fmts], [it for it in ITEMS if it['format'] in fmts], aug)
 
 
-log('GPU', torch.cuda.get_device_name(0), '| 원문', len(ITEMS), '| 변형', {k: len(v) for k, v in AUG.items()})
-if MODE == 'check':
-    cv('qwen3-4b', 'both', folds=[0])
-elif MODE == 'smoke':
-    run('smoke', 'qwen3-4b', [it for it in ITEMS if it['fold'] != 0], [it for it in ITEMS if it['fold'] == 0][:8], 'both', max_steps=10)
-else:
-    # 우선순위 순서 (시간 한도에 걸리면 뒤쪽부터 빠진다)
-    cv('qwen3-4b', 'both')
-    cv('kanana-2-3b', 'both')
-    holdout('qwen3-4b', 'both')
-    holdout('kanana-2-3b', 'both')
-    for name in MODELS:   # 전체 데이터로 학습한 가중치: 맥에서 양자화 비교·실사용에 씀
-        run(f'full-{name}-both', name, ITEMS, [], 'both', save_adapter=f'/kaggle/working/adapters/{name}')
-    cv('qwen3-4b', 'none')
-    cv('kanana-2-3b', 'none')
-    cv('qwen3-4b', 'opus')
-    cv('qwen3-4b', 'rule')
+EXPERIMENTS = []   # (이름, 모델, 학습, 시험, 변형, 가중치 저장 위치) 우선순위 순서
 
-summary = {}
-for p in sorted(glob.glob(f'{OUT}/*.json')):
-    r = json.load(open(p))
-    summary[r['exp']] = {k: r[k] for k in ('score', 'score_fixed', 'train_sec', 'infer_sec', 'n_train')}
-json.dump(summary, open('/kaggle/working/summary.json', 'w'), ensure_ascii=False, indent=1)
-log('완료', len(summary), '개 실험')
+
+def add_cv(name, aug):
+    for k in range(5):
+        EXPERIMENTS.append((f'cv-{name}-{aug}-f{k}', name, [it for it in ITEMS if it['fold'] != k], [it for it in ITEMS if it['fold'] == k], aug, None))
+
+
+def add_holdout(name, aug):
+    for g, fmts in HOLDOUT.items():
+        EXPERIMENTS.append((f'ho-{name}-{aug}-{g}', name, [it for it in ITEMS if it['format'] not in fmts], [it for it in ITEMS if it['format'] in fmts], aug, None))
+
+
+if MODE == 'check':
+    add_cv('qwen3-4b', 'both')
+    EXPERIMENTS[:] = EXPERIMENTS[:1]
+elif MODE == 'smoke':
+    EXPERIMENTS.append(('smoke', 'qwen3-4b', [it for it in ITEMS if it['fold'] != 0], [it for it in ITEMS if it['fold'] == 0][:8], 'both', None))
+else:
+    add_cv('qwen3-4b', 'both')
+    add_cv('kanana-2-3b', 'both')
+    add_holdout('qwen3-4b', 'both')
+    add_holdout('kanana-2-3b', 'both')
+    for name in MODELS:   # 전체 데이터로 학습한 가중치: 시험지·양자화 비교·실사용
+        EXPERIMENTS.append((f'full-{name}-both', name, ITEMS, [], 'both', f'/kaggle/working/adapters/{name}'))
+    add_cv('qwen3-4b', 'none')
+    add_cv('kanana-2-3b', 'none')
+    add_cv('qwen3-4b', 'opus')
+    add_cv('qwen3-4b', 'rule')
+
+if WORKER is None:
+    log('GPU', torch.cuda.device_count(), '장 | 원문', len(ITEMS), '| 변형', {k: len(v) for k, v in AUG.items()}, '| 실험', len(EXPERIMENTS))
+    from huggingface_hub import snapshot_download
+    for name in {e[1] for e in EXPERIMENTS}:
+        snapshot_download(MODELS[name])   # 두 작업 프로세스가 동시에 내려받지 않게 미리 받아 둔다
+    n = min(2, torch.cuda.device_count()) if MODE == 'full' else 1
+    procs = [subprocess.Popen([sys.executable, __file__], env={**os.environ, 'WORKER': str(i), 'WORKERS': str(n)}) for i in range(n)]
+    codes = [p.wait() for p in procs]
+    log('작업 프로세스 종료 코드', codes)
+    summary = {}
+    for p in sorted(glob.glob(f'{OUT}/*.json')):
+        r = json.load(open(p))
+        summary[r['exp']] = {k: r[k] for k in ('score', 'score_fixed', 'train_sec', 'infer_sec', 'n_train')}
+    json.dump(summary, open('/kaggle/working/summary.json', 'w'), ensure_ascii=False, indent=1)
+    log('완료', len(summary), '개 실험')
+else:
+    w, n = int(WORKER), int(os.environ['WORKERS'])
+    for exp, name, tr, te, aug, save in EXPERIMENTS[w::n]:
+        run(exp, name, tr, te, aug, save_adapter=save)
