@@ -3,3 +3,5 @@ data/
 out/
 __pycache__/
 tune/runs/
+tune/kaggle/out-*/
+tune/kaggle/dataset/__pycache__/
