@@ -1,5 +1,6 @@
 """모두버스 통제 문장 해석 모델 QLoRA 실험 (캐글 GPU T4).
 MODE='smoke': 돌아가는지 확인 (모델 하나, 한 조각, 짧은 학습, 시험 8건)
+MODE='check': 효과 확인 (Qwen 첫 조각만 끝까지 학습하고 그 조각 전체 시험)
 MODE='full' : 교차 검증(변형 조건 비교) + 형식 빼고 시험 + 전체 데이터 학습 가중치 저장
 결과: /kaggle/working/results/*.json, /kaggle/working/adapters/<모델>/ (full)
 """
@@ -37,6 +38,7 @@ data = json.load(open(f'{DS}/items.json'))
 ITEMS, HOLDOUT = data['items'], data['holdout']
 AUG = {'opus': json.load(open(f'{DS}/augmented.json')), 'rule': json.load(open(f'{DS}/rule_augmented.json'))}
 AUG['both'], AUG['none'] = AUG['opus'] + AUG['rule'], []
+FRESH = json.load(open(f'{DS}/fresh.json')) if os.path.exists(f'{DS}/fresh.json') else []   # 정답 세트 이후 새로 받은 실제 통제 (정답 없음)
 _tok = {}
 
 
@@ -121,10 +123,21 @@ def evaluate(name, model, items, bs=8):
     return rows, round((time.time() - t) / max(1, len(items)), 2)
 
 
-def examples_for(train_items, aug):
+def seg_key(s):
+    f = lambda v: ''.join((v or '').split())
+    return (f(s['road']), f(s['start']), f(s['end']), f(s['point']))
+
+
+def examples_for(train_items, aug, test_items=()):
+    """학습 예시. 시험 문장의 구간(도로·시작·끝·지점)이 들어간 학습 문장은 실제·변형 모두 뺀다.
+    - 규칙 변형 S1은 다른 정답의 구간을 끼워 넣으므로, 이 검사 없이는 시험 답이 학습에 샌다 (첫 확인에서 28건 중 9건)
+    - 같은 구간의 공사가 날짜·차로만 바꿔 다시 공지된 실제 문장도 뺀다 (엄격한 평가)"""
+    banned = {seg_key(s) for it in test_items for s in it['answer']}
+    train_items = [it for it in train_items if not banned & {seg_key(s) for s in it['answer']}]
     ids = {it['acc_id'] for it in train_items}
     ex = [(it['text'], it['answer']) for it in train_items]
-    ex += [(a['text'], a['answer']) for a in AUG[aug] if a['source'] in ids]   # 시험에 든 원본의 변형은 학습에서 뺌
+    ex += [(a['text'], a['answer']) for a in AUG[aug]
+           if a['source'] in ids and not banned & {seg_key(s) for s in a['answer']}]
     random.Random(SEED).shuffle(ex)
     return ex
 
@@ -137,12 +150,13 @@ def run(exp, name, train_items, test_items, aug, max_steps=-1, save_adapter=None
         log('시간 한도로 건너뜀', exp)
         return
     log('시작', exp, f'학습 원문 {len(train_items)}건, 시험 {len(test_items)}건')
-    model, info = train(name, examples_for(train_items, aug), max_steps)
+    model, info = train(name, examples_for(train_items, aug, test_items), max_steps)
     rows, sec = evaluate(name, model, test_items) if test_items else ([], None)
+    fresh = evaluate(name, model, FRESH)[0] if save_adapter and FRESH else []   # 전체 학습 모델로 새 문장 예측
     if save_adapter:
         model.save_pretrained(save_adapter)
         tokenizer(name).save_pretrained(save_adapter)
-    res = {'exp': exp, 'model': name, 'aug': aug, **info, 'infer_sec': sec, 'rows': rows,
+    res = {'exp': exp, 'model': name, 'aug': aug, **info, 'infer_sec': sec, 'rows': rows, 'fresh': fresh,
            'score': tunelib.score(rows) if rows else None, 'score_fixed': tunelib.score(rows, 'pred_fixed') if rows else None}
     json.dump(res, open(path, 'w'), ensure_ascii=False, indent=1)
     log('끝', exp, f"학습 {info['train_sec'] / 60:.1f}분", res['score_fixed'])
@@ -161,7 +175,9 @@ def holdout(name, aug):
 
 
 log('GPU', torch.cuda.get_device_name(0), '| 원문', len(ITEMS), '| 변형', {k: len(v) for k, v in AUG.items()})
-if MODE == 'smoke':
+if MODE == 'check':
+    cv('qwen3-4b', 'both', folds=[0])
+elif MODE == 'smoke':
     run('smoke', 'qwen3-4b', [it for it in ITEMS if it['fold'] != 0], [it for it in ITEMS if it['fold'] == 0][:8], 'both', max_steps=10)
 else:
     # 우선순위 순서 (시간 한도에 걸리면 뒤쪽부터 빠진다)
