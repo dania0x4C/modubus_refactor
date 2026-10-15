@@ -23,20 +23,11 @@ from extract import ai_extract, cached_usage, crosscheck, postprocess, rule_extr
 from locate import locate_incident
 from review import apply_crosscheck
 from network import Network, acc_to_tm, wgs_to_tm
+from scoring import FIELDS, norm, same  # noqa: F401
 from stops import affected_stops
 
 HAIKU_PRICE = (1.0, 5.0)  # 달러 / 100만 토큰 (입력, 출력), Claude Haiku 4.5
-FIELDS = ['road', 'start', 'end', 'point', 'direction', 'closure']
 NAMES = {'road': '도로', 'start': '시작', 'end': '끝', 'point': '지점', 'direction': '방향', 'closure': '전면/차로'}
-
-
-def norm(s):
-    return re.sub(r'(교차로|\s)', '', s or '')
-
-
-def same(a, b):
-    a, b = norm(a), norm(b)
-    return a == b or bool(a and b and (a in b or b in a))
 
 
 def score_extraction(pred, answer):

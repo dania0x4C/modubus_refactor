@@ -12,7 +12,7 @@ import random
 import anthropic
 
 from config import ROOT, env
-from evaluate import FIELDS, same
+from scoring import FIELDS, diff, same  # noqa: F401
 from extract import SYSTEM, Extraction, ai_extract
 from official_check import incidents
 
@@ -37,23 +37,6 @@ def opus(text):
     CACHE.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps({'model': MODEL, 'segments': segs}, ensure_ascii=False))
     return segs, True
-
-
-def field_ok(f, g, a):
-    if f in ('direction', 'closure'):
-        return g[f] == a[f]
-    return (not g[f]) if not a[f] else same(g[f], a[f])
-
-
-def diff(pred, ans):
-    """ans(정답) 기준으로 다른 필드 목록. 구간 수가 다르면 그것도"""
-    out = [] if len(pred) == len(ans) else [('구간 수', len(ans), len(pred))]
-    for a in ans:
-        g = max(pred, key=lambda s: same(s['road'], a['road']) * 2 + same(s['start'], a['start']) + same(s['end'], a['end']), default=None)
-        for f in FIELDS:
-            if g is None or not field_ok(f, g, a):
-                out.append((f'{a["road"]}.{f}', a[f], g and g[f]))
-    return out
 
 
 def main():

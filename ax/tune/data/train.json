@@ -1,0 +1,1232 @@
+[
+ {
+  "acc_id": "1103245",
+  "text": "강변북로 구리 방향 (월드컵대교북단 → 성산대교북단) 5차로 시설물보수",
+  "answer": [
+   {
+    "road": "강변북로",
+    "start": "월드컵대교북단",
+    "end": "성산대교북단",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103666",
+  "text": "[사고] 강변북로 구리 방향 월드컵대교북단→성산대교북단 구간 2차로 추돌사고 * 발생 일시 : 2026년10월08일 09시08분",
+  "answer": [
+   {
+    "road": "강변북로",
+    "start": "월드컵대교북단",
+    "end": "성산대교북단",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": "2026년10월08일 09시08분"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103473",
+  "text": "도림로 (도림고가차도(남측) → 도림사거리) 3차로 시설물보수",
+  "answer": [
+   {
+    "road": "도림로",
+    "start": "도림고가차도(남측)",
+    "end": "도림사거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103497",
+  "text": "봉천로 (당곡사거리 → 보라매공원) 5차로 시설물보수",
+  "answer": [
+   {
+    "road": "봉천로",
+    "start": "당곡사거리",
+    "end": "보라매공원",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103226",
+  "text": "영동대로 (영동대교남단교차로 → 경기고교앞) 5차로 시설물보수",
+  "answer": [
+   {
+    "road": "영동대로",
+    "start": "영동대교남단교차로",
+    "end": "경기고교앞",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103420",
+  "text": "영동대로 (영동대교북단 → 영동대교남단) 4차로 시설물보수",
+  "answer": [
+   {
+    "road": "영동대로",
+    "start": "영동대교북단",
+    "end": "영동대교남단",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103915",
+  "text": "월계로 (월계1교서측 → 월계1교동측) 2차로 시설물보수",
+  "answer": [
+   {
+    "road": "월계로",
+    "start": "월계1교서측",
+    "end": "월계1교동측",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103237",
+  "text": "동부간선도로 성수방향 (장안교 → 군자교) 3차로 시설물보수",
+  "answer": [
+   {
+    "road": "동부간선도로",
+    "start": "장안교",
+    "end": "군자교",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103689",
+  "text": "시흥대로 (시흥사거리 → 말미사거리) 5차로 시설물보수",
+  "answer": [
+   {
+    "road": "시흥대로",
+    "start": "시흥사거리",
+    "end": "말미사거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103239",
+  "text": "올림픽대로 김포방향 (한강대교남단 →한강철교남단) 5차로 추돌사고",
+  "answer": [
+   {
+    "road": "올림픽대로",
+    "start": "한강대교남단",
+    "end": "한강철교남단",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103492",
+  "text": "언주로 (성수대교남단교차로 → 도산공원) 4차로 시설물보수",
+  "answer": [
+   {
+    "road": "언주로",
+    "start": "성수대교남단교차로",
+    "end": "도산공원",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103341",
+  "text": "국회대로 (목동교동단 → 목동교서단) 5차로 사고처리",
+  "answer": [
+   {
+    "road": "국회대로",
+    "start": "목동교동단",
+    "end": "목동교서단",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103273",
+  "text": "도산대로 (청담사거리 → 영동대교남단교차로) 1차로 시설물보수",
+  "answer": [
+   {
+    "road": "도산대로",
+    "start": "청담사거리",
+    "end": "영동대교남단교차로",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103347",
+  "text": "도산대로 (청담사거리 → 영동대교남단교차로) 4차로 시설물보수",
+  "answer": [
+   {
+    "road": "도산대로",
+    "start": "청담사거리",
+    "end": "영동대교남단교차로",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103238",
+  "text": "내부순환로 성수방향 (홍은램프진입(내부순환로) → 홍지문터널북측) 1차로 시설물보수",
+  "answer": [
+   {
+    "road": "내부순환로",
+    "start": "홍은램프진입(내부순환로)",
+    "end": "홍지문터널북측",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103427",
+  "text": "서초중앙로 (법원검찰청 → 서울교대) 3차로 시설물보수",
+  "answer": [
+   {
+    "road": "서초중앙로",
+    "start": "법원검찰청",
+    "end": "서울교대",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103208",
+  "text": "강변북로 일산방향 (노을공원 → 가양대교북단) 5차로 시설물보수",
+  "answer": [
+   {
+    "road": "강변북로",
+    "start": "노을공원",
+    "end": "가양대교북단",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103448",
+  "text": "동일로 (군자교동단 → 동곡삼거리) 4차로 시설물보수",
+  "answer": [
+   {
+    "road": "동일로",
+    "start": "군자교동단",
+    "end": "동곡삼거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103912",
+  "text": "동일로 (군자교동단 → 동곡삼거리)군자교동측지하차도 진행방향 전차로 통제, 반대방면 차로 나눠 가변운행",
+  "answer": [
+   {
+    "road": "동일로",
+    "start": "군자교동단",
+    "end": "동곡삼거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103214",
+  "text": "동일로 (동일로지하차도 → 장안중학교) 2차로 시설물보수",
+  "answer": [
+   {
+    "road": "동일로",
+    "start": "동일로지하차도",
+    "end": "장안중학교",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103235",
+  "text": "성수JC연결로 (영동대교 → 동부간선도로) 진입로 2차로 시설물보수",
+  "answer": [
+   {
+    "road": "성수JC연결로",
+    "start": "영동대교",
+    "end": "동부간선도로",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103220",
+  "text": "동남로 (E-마트 → 한영중고교앞) 3차로  시설물보수",
+  "answer": [
+   {
+    "road": "동남로",
+    "start": "E-마트",
+    "end": "한영중고교앞",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103699",
+  "text": "강변북로 (천호대교북단 → 광진교북단) 1차로 추돌사고",
+  "answer": [
+   {
+    "road": "강변북로",
+    "start": "천호대교북단",
+    "end": "광진교북단",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103694",
+  "text": "시흥대로 (박미삼거리 → 기아대교앞) 5차로 시설물보수",
+  "answer": [
+   {
+    "road": "시흥대로",
+    "start": "박미삼거리",
+    "end": "기아대교앞",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103691",
+  "text": "전농로 (전농동사거리 → 답십리사거리) 2차로 시설물보수",
+  "answer": [
+   {
+    "road": "전농로",
+    "start": "전농동사거리",
+    "end": "답십리사거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103339",
+  "text": "올림픽대로 김포방향(강동대교→암사대교) 3차로 추돌사고",
+  "answer": [
+   {
+    "road": "올림픽대로",
+    "start": "강동대교",
+    "end": "암사대교",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103502",
+  "text": "언주로 (내곡IC → 구룡터널) 2차로 시설물보수",
+  "answer": [
+   {
+    "road": "언주로",
+    "start": "내곡IC",
+    "end": "구룡터널",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103230",
+  "text": "수색로 (수색역 → 수색교) 3차로 시설물보수",
+  "answer": [
+   {
+    "road": "수색로",
+    "start": "수색역",
+    "end": "수색교",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103700",
+  "text": "동일로 (장안교사거리 → 면목2동사거리) 1차로 시설물보수",
+  "answer": [
+   {
+    "road": "동일로",
+    "start": "장안교사거리",
+    "end": "면목2동사거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103415",
+  "text": "신촌로 (동교동삼거리 → 창천동삼거리) 4차로 시설물보수",
+  "answer": [
+   {
+    "road": "신촌로",
+    "start": "동교동삼거리",
+    "end": "창천동삼거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103224",
+  "text": "언주로 (도산공원 → 서울세관) 5차로 시설물보수",
+  "answer": [
+   {
+    "road": "언주로",
+    "start": "도산공원",
+    "end": "서울세관",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103687",
+  "text": "화랑로 (월릉교서측 → 월릉교동측) 2차로 추돌사고",
+  "answer": [
+   {
+    "road": "화랑로",
+    "start": "월릉교서측",
+    "end": "월릉교동측",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103342",
+  "text": "창경궁로 (성균관대입구 → 혜화동로터리) 3차로 시설물보수",
+  "answer": [
+   {
+    "road": "창경궁로",
+    "start": "성균관대입구",
+    "end": "혜화동로터리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103233",
+  "text": "월드컵로 (합정역 → 성산초교앞) 4차로 시설물보수",
+  "answer": [
+   {
+    "road": "월드컵로",
+    "start": "합정역",
+    "end": "성산초교앞",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103685",
+  "text": "동남로 (길동생태공원앞 → 길동생태공원) 3차로 시설물보수",
+  "answer": [
+   {
+    "road": "동남로",
+    "start": "길동생태공원앞",
+    "end": "길동생태공원",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103244",
+  "text": "[기타] 내부순환로 성수JC 방향 정릉터널 입구→정릉터널 출구 구간 안전점검",
+  "answer": [
+   {
+    "road": "내부순환로",
+    "start": "정릉터널 입구",
+    "end": "정릉터널 출구",
+    "point": null,
+    "direction": "한방향",
+    "closure": "불명",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103683",
+  "text": "[공사] 내부순환로 성수JC 방향 정릉터널 입구→정릉터널 출구 구간 시설물보수 * 통제 기간 : 2026년10월08일 11시08분",
+  "answer": [
+   {
+    "road": "내부순환로",
+    "start": "정릉터널 입구",
+    "end": "정릉터널 출구",
+    "point": null,
+    "direction": "한방향",
+    "closure": "불명",
+    "time_text": "2026년10월08일 11시08분"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103434",
+  "text": "방학로 (성원아파트 → 신동아아파트) 3차로 시설물보수",
+  "answer": [
+   {
+    "road": "방학로",
+    "start": "성원아파트",
+    "end": "신동아아파트",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103677",
+  "text": "양재대로 (가락시장사거리 → 탄천교) 3차로 시설물보수",
+  "answer": [
+   {
+    "road": "양재대로",
+    "start": "가락시장사거리",
+    "end": "탄천교",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103345",
+  "text": "창경궁로 (혜화동로터리 → 성균관대입구) 4차로 시설물보수",
+  "answer": [
+   {
+    "road": "창경궁로",
+    "start": "혜화동로터리",
+    "end": "성균관대입구",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103490",
+  "text": "강남대로 (논현역 → 신사역) 6차로 시설물보수",
+  "answer": [
+   {
+    "road": "강남대로",
+    "start": "논현역",
+    "end": "신사역",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103678",
+  "text": "솔샘로 (삼양입구사거리 → 미양초교) 2차로 시설물보수",
+  "answer": [
+   {
+    "road": "솔샘로",
+    "start": "삼양입구사거리",
+    "end": "미양초교",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103686",
+  "text": "한글비석로 (을지병원 → 하계역) 3차로 시설물보수",
+  "answer": [
+   {
+    "road": "한글비석로",
+    "start": "을지병원",
+    "end": "하계역",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103338",
+  "text": "도산대로 (영동대교남단교차로 → 청담사거리) 4차로 시설물보수",
+  "answer": [
+   {
+    "road": "도산대로",
+    "start": "영동대교남단교차로",
+    "end": "청담사거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103901",
+  "text": "도산대로 (영동대교남단교차로 → 청담사거리) 6차로 시설물보수",
+  "answer": [
+   {
+    "road": "도산대로",
+    "start": "영동대교남단교차로",
+    "end": "청담사거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103212",
+  "text": "동일로 (상봉2동주민센터 → 동일로지하차도) 2차로 시설물보수",
+  "answer": [
+   {
+    "road": "동일로",
+    "start": "상봉2동주민센터",
+    "end": "동일로지하차도",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103493",
+  "text": "오금로 (송파경찰서 → 오금사거리) 3차로 시설물보수",
+  "answer": [
+   {
+    "road": "오금로",
+    "start": "송파경찰서",
+    "end": "오금사거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103485",
+  "text": "종암로 (미아사거리 → 종암사거리) 1차로 시설물보수",
+  "answer": [
+   {
+    "road": "종암로",
+    "start": "미아사거리",
+    "end": "종암사거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1103501",
+  "text": "종암로 (미아사거리 → 종암사거리) 2차로 시설물보수",
+  "answer": [
+   {
+    "road": "종암로",
+    "start": "미아사거리",
+    "end": "종암사거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": true
+ },
+ {
+  "acc_id": "1102520",
+  "text": "[통제] 덕수궁길 차 없는 거리(대한문~원형 분수대, 양방향) \r- 평일 11:00~14:00\r- 토요일·공휴일 10:00~18:00\r- 일요일 12:00~18:00",
+  "answer": [
+   {
+    "road": "덕수궁길",
+    "start": "대한문",
+    "end": "원형 분수대",
+    "point": null,
+    "direction": "양방향",
+    "closure": "전면",
+    "time_text": "평일 11:00~14:00- 토요일·공휴일 10:00~18:00- 일요일 12:00~18:00"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103911",
+  "text": "동일로 (화양사거리 → 군자교동단)군자교동측지하차도 진행방향 전차로 통제, 반대방면 차로 나눠 가변운행",
+  "answer": [
+   {
+    "road": "동일로",
+    "start": "화양사거리",
+    "end": "군자교동단",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103499",
+  "text": "[사고] 동부간선로 성수JC 방향 성동JC→성수JC 구간 3차로 추돌사고",
+  "answer": [
+   {
+    "road": "동부간선로",
+    "start": "성동JC",
+    "end": "성수JC",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1071792",
+  "text": "탄천나들목 및 봉은교 구조개선공사\r-일시 : 26.4.7.(화) 10:00~30.5.3.(금) 23:59\r- 장소 : 탄천나들목밑 탄천동로 본선\r- 통제 : 양방향 전면통제",
+  "answer": [
+   {
+    "road": "탄천동로",
+    "start": null,
+    "end": null,
+    "point": "탄천나들목밑",
+    "direction": "양방향",
+    "closure": "전면",
+    "time_text": "26.4.7.(화) 10:00~30.5.3.(금) 23:59"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103670",
+  "text": "[공사] 강변북로 구리 방향 한남대교북단→동호대교북단 구간 4차로 시설물보수 * 통제 기간 : 2026년10월08일 10시08분",
+  "answer": [
+   {
+    "road": "강변북로",
+    "start": "한남대교북단",
+    "end": "동호대교북단",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": "2026년10월08일 10시08분"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103662",
+  "text": "[공사] 내부순환로 성산 방향 정릉터널 입구→홍지문터널 입구 구간 시설물보수 * 통제 기간 : 2026년10월08일 09시08분",
+  "answer": [
+   {
+    "road": "내부순환로",
+    "start": "정릉터널 입구",
+    "end": "홍지문터널 입구",
+    "point": null,
+    "direction": "한방향",
+    "closure": "불명",
+    "time_text": "2026년10월08일 09시08분"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1101202",
+  "text": "도림로 (성락주유소앞 → 대영초교) 성락주유소 앞 교차로 2,3차로 / 가마산로 신길지하차도 → 거리공원오거리 하위2개차로 긴급누수공사",
+  "answer": [
+   {
+    "road": "도림로",
+    "start": "성락주유소앞",
+    "end": "대영초교",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   },
+   {
+    "road": "가마산로",
+    "start": "신길지하차도",
+    "end": "거리공원오거리",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103906",
+  "text": "신반포로 (구반포역 → 반포고가차도) 2차로 3차로 시설물보수",
+  "answer": [
+   {
+    "road": "신반포로",
+    "start": "구반포역",
+    "end": "반포고가차도",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103418",
+  "text": "[기타] 북부간선로 구리 방향 종암JC→하월곡 구간 노면요철 * 발생 일시 : 2026년10월07일 07시07분",
+  "answer": [
+   {
+    "road": "북부간선로",
+    "start": "종암JC",
+    "end": "하월곡",
+    "point": null,
+    "direction": "한방향",
+    "closure": "불명",
+    "time_text": "2026년10월07일 07시07분"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103877",
+  "text": "[기타] 북부간선로 구리 방향 종암JC→하월곡 구간 노면요철 * 발생 일시 : 2026년10월10일 07시10분",
+  "answer": [
+   {
+    "road": "북부간선로",
+    "start": "종암JC",
+    "end": "하월곡",
+    "point": null,
+    "direction": "한방향",
+    "closure": "불명",
+    "time_text": "2026년10월10일 07시10분"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103452",
+  "text": "창경궁로 (을지로4가 → 중구청) 1차로 부근 시설물보수",
+  "answer": [
+   {
+    "road": "창경궁로",
+    "start": "을지로4가",
+    "end": "중구청",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103252",
+  "text": "삼각지 고가차도 공사_버스임시우회 안내\r공사구간 : 삼각지 고가차도(백범로, 마포방향 1개 차로)\r우회일시 : 2026.10.7.(수) 22:00 ~ 10.9.(금) 04:00\r대상노선 : 5개 운수사 3개 노선(110A, 740, N72)",
+  "answer": [
+   {
+    "road": "백범로",
+    "start": null,
+    "end": null,
+    "point": "삼각지 고가차도",
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": "2026.10.7.(수) 22:00 ~ 10.9.(금) 04:00"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103642",
+  "text": "백범로 (삼각지 → 삼각지고가차도(서측)) 고가차도 옆  1,2차로 시설물보수",
+  "answer": [
+   {
+    "road": "백범로",
+    "start": "삼각지",
+    "end": "삼각지고가차도(서측)",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1085188",
+  "text": "소공로 보행환경 개선공사(차로축소, 보도확장) 소공로 서울광장~한국은행앞/양방향 하위1개차로 통제",
+  "answer": [
+   {
+    "road": "소공로",
+    "start": "서울광장",
+    "end": "한국은행앞",
+    "point": null,
+    "direction": "양방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103669",
+  "text": "[공사] 동부간선로 의정부 방향 중랑교→월릉JC 구간 3차로 도로보수 * 통제 기간 : 2026년10월08일 10시08분",
+  "answer": [
+   {
+    "road": "동부간선로",
+    "start": "중랑교",
+    "end": "월릉JC",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": "2026년10월08일 10시08분"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103942",
+  "text": "강남대로 (신사역 → 신반포로 잠원IC방면, 논현역 사거리 우회전로 시설물보수",
+  "answer": [
+   {
+    "road": "강남대로",
+    "start": "신사역",
+    "end": "신반포로 잠원IC방면",
+    "point": null,
+    "direction": "한방향",
+    "closure": "불명",
+    "time_text": null
+   },
+   {
+    "road": "강남대로",
+    "start": null,
+    "end": null,
+    "point": "논현역 사거리 우회전로",
+    "direction": "불명",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103881",
+  "text": "[행사/통제]2026 허준 축제\r-일시 : 2026.10.10(토) 00:00~10.12(월) 04:00\r-장소 : 마곡나루역 3~6번 출구 앞 도로 220m\r-통제 : 전면통제",
+  "answer": [
+   {
+    "road": "마곡나루역 3~6번 출구 앞 도로 220m",
+    "start": null,
+    "end": null,
+    "point": "마곡나루역 3~6번 출구 앞 도로",
+    "direction": "불명",
+    "closure": "전면",
+    "time_text": "2026.10.10(토) 00:00~10.12(월) 04:00"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103932",
+  "text": "도림로 (도림사거리 → 성락주유소앞) 시설물보수 3차로",
+  "answer": [
+   {
+    "road": "도림로",
+    "start": "도림사거리",
+    "end": "성락주유소앞",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103882",
+  "text": "12:00∼16:00 종로구 동화면세점∼원표공원(인도)→ 舊효자치안센터\r※행진:동화면세점→세종대로사거리→광화문교차로→경복궁역→신교동교차로→舊효자치안센터(1개차로)",
+  "answer": [
+   {
+    "road": "",
+    "start": "동화면세점",
+    "end": "舊효자치안센터",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": "12:00∼16:00"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103450",
+  "text": "[공사] 강남순환로 성산 방향 관악터널 출구부→금천영업소 구간 3차로 시설물보수",
+  "answer": [
+   {
+    "road": "강남순환로",
+    "start": "관악터널 출구부",
+    "end": "금천영업소",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103690",
+  "text": "여의대방로 (원효대교북단 → 원효대교남단)여의동로 진입  1차로 시설물보수",
+  "answer": [
+   {
+    "road": "여의대방로",
+    "start": "원효대교북단",
+    "end": "원효대교남단",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103521",
+  "text": "여의도 집회에 따른 버스 임시 무정차",
+  "answer": [],
+  "template": false
+ },
+ {
+  "acc_id": "1103681",
+  "text": "서울종합방재센터(119) : [화재] 차량화재(일반도로) - 현장도착 (서울특별시 서초구 형촌5길 17(우면동))",
+  "answer": [],
+  "template": false
+ },
+ {
+  "acc_id": "1103947",
+  "text": "[사고] 통일로 영천시장 에서 독립문역 방향 1차로 고장 차량   서울청",
+  "answer": [
+   {
+    "road": "통일로",
+    "start": null,
+    "end": null,
+    "point": "영천시장",
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1101847",
+  "text": "[통제] 청계천로 차 없는 거리 행사(청계광장~삼일교, 양방향) \r(토) 14:00 ~ (일) 22:00\r(공휴일) : 10:00 - 22:00",
+  "answer": [
+   {
+    "road": "청계천로",
+    "start": "청계광장",
+    "end": "삼일교",
+    "point": null,
+    "direction": "양방향",
+    "closure": "전면",
+    "time_text": "(토) 14:00 ~ (일) 22:00(공휴일) : 10:00 - 22:00"
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103938",
+  "text": "[무대설치/통제]강남대로(염곡방향) 파고다타워앞 무대설치관련 하위 2개차로 통제중입니다.",
+  "answer": [
+   {
+    "road": "강남대로",
+    "start": null,
+    "end": null,
+    "point": "파고다타워앞",
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103489",
+  "text": "동일로 (동일로지하차도 → 상봉2동주민센터) 지하차도  2차로 시설물보수",
+  "answer": [
+   {
+    "road": "동일로",
+    "start": "동일로지하차도",
+    "end": "상봉2동주민센터",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ },
+ {
+  "acc_id": "1103696",
+  "text": "[사고] 신반포로 고속터미널역 에서 고속터미널교차로 방향 1차로 고장 차량   서울청",
+  "answer": [
+   {
+    "road": "신반포로",
+    "start": "고속터미널역",
+    "end": "고속터미널교차로",
+    "point": null,
+    "direction": "한방향",
+    "closure": "차로",
+    "time_text": null
+   }
+  ],
+  "template": false
+ }
+]
