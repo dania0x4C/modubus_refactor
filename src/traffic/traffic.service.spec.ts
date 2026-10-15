@@ -1,4 +1,4 @@
-import { annotatePlans, ActiveControlStop, inSchedule } from './traffic.service'
+import { annotatePlans, ActiveControlStop, inSchedule, isCurbLane } from './traffic.service'
 import { RoutePlan } from 'src/route/Dto/route-plan'
 
 const bus = (busNo: string, stops: (string | null)[]) => ({
@@ -18,7 +18,7 @@ const bus = (busNo: string, stops: (string | null)[]) => ({
 const plan = (...legs: ReturnType<typeof bus>[]): RoutePlan => ({ totalMinutes: 20, transferCount: legs.length - 1, walkMinutes: 0, fare: 1500, legs })
 const control = (arsId: string, notice: 'DETOUR' | 'WARNING', extra: Partial<ActiveControlStop> = {}): [string, ActiveControlStop[]] => [
   arsId,
-  [{ arsId, stationName: `통제${arsId}`, notice, grade: 'CONFIRMED', road: '청계천로', originalText: '청계천로 차 없는 거리', endsAt: '2026-10-10T13:00:00.000Z', routes: [], noticeByRoute: {}, ...extra }],
+  [{ arsId, stationName: `통제${arsId}`, notice, grade: 'CONFIRMED', road: '청계천로', originalText: '청계천로 차 없는 거리', endsAt: '2026-10-10T13:00:00.000Z', routes: [], noticeByRoute: {}, curbLane: false, ...extra }],
 ]
 
 describe('길찾기 × 통제 판정', () => {
@@ -75,6 +75,22 @@ describe('노선별 판정', () => {
     expect(only472.control?.level).toBe('WARNING')
     const both = annotatePlans([plan({ ...bus('472', ['01001', '01002']), busNos: ['472', '342'] })], active)[0]
     expect(both.control?.level).toBe('DETOUR')
+  })
+})
+
+describe('정류장 쪽(하위) 차로 통제', () => {
+  it('차로 통제 + 원문의 하위 차로 + 구간 위 정류장일 때만', () => {
+    expect(isCurbLane('차로', '소공로 서울광장~한국은행앞/양방향 하위1개차로 통제', false)).toBe(true)
+    expect(isCurbLane('차로', '녹사평대로 (용산구청 → 녹사평역) 지하차도 옆  하위차로 시설물보수', false)).toBe(true)
+    expect(isCurbLane('차로', '동일로 (A → B) 2차로 시설물보수', false)).toBe(false) // 몇 번째 차로인지 모름
+    expect(isCurbLane('차로', '소공로 하위1개차로 통제', true)).toBe(false) // 경계 정류장
+    expect(isCurbLane('전면', '하위 2개차로', false)).toBe(false) // 전면통제는 우회 추천이 따로 있음
+  })
+
+  it('타는 곳·내리는 곳에서만 승하차 주의, 지나는 곳은 아님', () => {
+    const active = new Map([control('01001', 'WARNING', { curbLane: true }), control('01002', 'WARNING', { curbLane: true })])
+    const [p] = annotatePlans([plan(bus('A', ['01001', '01002', '01003']))], active)
+    expect(p.control?.hits.map((h) => [h.role, h.curbLane])).toEqual([['BOARD', true], ['PASS', false]])
   })
 })
 

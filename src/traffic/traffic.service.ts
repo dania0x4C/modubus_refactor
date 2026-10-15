@@ -18,6 +18,16 @@ export interface ActiveControlStop {
   routes: string[]
   /** 2단계 운행 확인으로 정해진 노선별 안내. 없는 노선은 notice를 따른다 */
   noticeByRoute: Record<string, 'DETOUR' | 'WARNING'>
+  /** 정류장이 붙어 있는 바깥(하위) 차로 통제 구간 위의 정류장: 버스는 지나가도 정류장에 바짝 붙어 서지 못할 수 있다 */
+  curbLane: boolean
+}
+
+/** 원문의 "하위 1개차로", "하위차로" 등: 가장 바깥 차로(정류장 쪽) 통제 */
+const CURB_LANE = /하위\s*\d*\s*개?\s*차로/
+
+/** 차로 통제이고, 원문이 바깥(하위) 차로를 가리키며, 정류장이 통제 구간 위(경계 아님)일 때 */
+export function isCurbLane(closure: string, originalText: string, boundary: boolean): boolean {
+  return closure === '차로' && !boundary && CURB_LANE.test(originalText)
 }
 
 /** 요일·시간대 (KST). AI가 원문 시간 표현을 바꾸고 코드 검사를 통과한 것만 분석 배치가 저장한다 */
@@ -84,6 +94,7 @@ export class TrafficService {
             endsAt: c.endsAt.toISOString(),
             routes: s.routes ? s.routes.split(',').filter(Boolean) : [],
             noticeByRoute: s.boundary ? {} : noticeByRoute(c.operation),
+            curbLane: isCurbLane(c.closure, c.originalText, s.boundary),
           }
           index.set(s.arsId, [...(index.get(s.arsId) ?? []), entry])
         }
@@ -150,16 +161,19 @@ export function annotatePlans(plans: RoutePlan[], active: Map<string, ActiveCont
           if (!buses.length) continue
           // 운행 확인 결과가 있는 노선은 그 결과를, 없는 노선은 통제 종류 기본값을. 하나라도 우회면 우회 추천
           const notice = buses.some((no) => (c.noticeByRoute[no] ?? c.notice) === 'DETOUR') ? 'DETOUR' : 'WARNING'
+          const role = k === 0 ? 'BOARD' : k === ids.length - 1 ? 'ALIGHT' : 'PASS'
           hits.push({
             arsId,
             stationName: c.stationName,
-            role: k === 0 ? 'BOARD' : k === ids.length - 1 ? 'ALIGHT' : 'PASS',
+            role,
             busNos: buses,
             notice,
             grade: c.grade,
             road: c.road,
             originalText: c.originalText,
             endsAt: c.endsAt,
+            // 타고 내리는 정류장에서만 의미가 있다 (지나가기만 하는 정류장은 승객에게 영향 없음)
+            curbLane: c.curbLane && notice === 'WARNING' && role !== 'PASS',
           })
         }
       })

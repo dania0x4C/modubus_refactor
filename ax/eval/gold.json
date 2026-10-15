@@ -2099,9 +2099,9 @@
    "answer": [
     {
      "road": "통일로",
-     "start": null,
-     "end": null,
-     "point": "영천시장",
+     "start": "영천시장",
+     "end": "독립문역",
+     "point": null,
      "direction": "한방향",
      "closure": "차로",
      "time_text": null

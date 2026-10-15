@@ -40,6 +40,8 @@ export interface ControlHit {
   road: string
   originalText: string // 통제 원문 (그대로 보여 준다)
   endsAt: string
+  /** 타는 곳·내리는 곳이 정류장 쪽 바깥(하위) 차로 통제 구간: 버스가 정류장에 바짝 붙어 서지 못할 수 있어 승하차 주의 */
+  curbLane: boolean
 }
 
 /** 경로 후보의 통제 판정. NORMAL이 먼저, DETOUR(우회 추천)는 뒤로 정렬된다 */
