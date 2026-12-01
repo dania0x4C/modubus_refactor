@@ -1,5 +1,7 @@
 # 모두버스 Backend
 
+<p align="center"><img src="docs/images/preview.png" width="360" alt="모두버스 서비스 화면"></p>
+
 모두버스 어플리케이션 백엔드 repository 입니다.
 
 ### how to run the server
